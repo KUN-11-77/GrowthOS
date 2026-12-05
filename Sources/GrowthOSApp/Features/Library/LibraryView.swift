@@ -47,7 +47,14 @@ struct LibraryView: View {
         .sheet(isPresented: $showAddSource) {
             AddSourceSheet().environmentObject(store)
         }
-        .onAppear { loadAuxiliary() }
+        .onAppear {
+            loadAuxiliary()
+            if let index = CommandLine.arguments.firstIndex(of: "-libraryList"),
+               index + 1 < CommandLine.arguments.count {
+                let needle = CommandLine.arguments[index + 1]
+                selectedListID = store.collections.first { $0.name.contains(needle) }?.id
+            }
+        }
         .onChange(of: store.revision) { _, _ in loadAuxiliary() }
     }
 
