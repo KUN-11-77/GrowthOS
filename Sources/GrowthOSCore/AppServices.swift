@@ -65,6 +65,7 @@ public final class AppServices {
         self.trash = TrashService(pool: pool)
 
         seed.seedIfNeeded()
+        library.backfillChineseTitles()
     }
 
     public func markOnboardingComplete() throws { try settings.setBool("onboarding_completed", true) }

@@ -34,7 +34,7 @@ public final class SearchService {
         if !match.isEmpty {
             let rows = (try? pool.read { db in
                 try db.query("""
-                SELECT b.id, b.title, b.subtitle, b.updated_at, b.authors AS authors_text
+                SELECT b.id, b.title, b.title_zh, b.subtitle, b.updated_at, b.authors AS authors_text
                 FROM books_fts f JOIN books b ON b.id = f.book_id
                 WHERE books_fts MATCH ? AND b.deleted_at IS NULL
                 ORDER BY bm25(books_fts) LIMIT ?;
@@ -42,7 +42,7 @@ public final class SearchService {
             }) ?? []
             results = rows.compactMap { row in
                 guard let id = row.text("id") else { return nil }
-                let title = row.text("title") ?? ""
+                let title = (row.text("title_zh") ?? "").isEmpty ? (row.text("title") ?? "") : row.text("title_zh")!
                 var snippet = row.text("subtitle") ?? ""
                 if snippet.isEmpty { snippet = row.text("authors_text") ?? "" }
                 return SearchHit(id: id, kind: .book, title: title, snippet: snippet,
@@ -51,11 +51,12 @@ public final class SearchService {
         }
         if results.isEmpty {
             results = ((try? pool.read { db in
-                try db.query("SELECT id, title, subtitle, updated_at FROM books WHERE deleted_at IS NULL AND (title LIKE ? OR subtitle LIKE ? OR isbn13 LIKE ?) ORDER BY updated_at DESC LIMIT ?;",
-                             [.text("%\(query)%"), .text("%\(query)%"), .text("%\(query)%"), .int(Int64(limit))])
+                try db.query("SELECT id, title, title_zh, subtitle, updated_at FROM books WHERE deleted_at IS NULL AND (title LIKE ? OR title_zh LIKE ? OR subtitle LIKE ? OR isbn13 LIKE ?) ORDER BY updated_at DESC LIMIT ?;",
+                             [.text("%\(query)%"), .text("%\(query)%"), .text("%\(query)%"), .text("%\(query)%"), .int(Int64(limit))])
             }) ?? []).compactMap { row in
                 guard let id = row.text("id") else { return nil }
-                return SearchHit(id: id, kind: .book, title: row.text("title") ?? "", snippet: row.text("subtitle") ?? "",
+                let title = (row.text("title_zh") ?? "").isEmpty ? (row.text("title") ?? "") : row.text("title_zh")!
+                return SearchHit(id: id, kind: .book, title: title, snippet: row.text("subtitle") ?? "",
                                  updatedAt: row.int("updated_at").map(DateUtils.date(millis:)))
             }
         }
@@ -148,7 +149,7 @@ public final class SearchService {
     private func searchEvents(_ query: String, limit: Int) -> [SearchHit] {
         ((try? pool.read { db in
             try db.query("SELECT id, title, location, start_at FROM events WHERE deleted_at IS NULL AND (title LIKE ? OR notes LIKE ? OR location LIKE ?) ORDER BY start_at DESC LIMIT ?;",
-                         [.text("%\(query)%"), .text("%\(query)%"), .text("%\(query)%"), .int(Int64(limit))])
+                         [.text("%\(query)%"), .text("%\(query)%"), .text("%\(query)%"), .text("%\(query)%"), .int(Int64(limit))])
         }) ?? []).compactMap { row in
             guard let id = row.text("id") else { return nil }
             return SearchHit(id: id, kind: .event, title: row.text("title") ?? "",

@@ -83,13 +83,9 @@ Library
 ├── Books
 │   ├── Bookshelf / List
 │   └── 筛选：状态 / 语言 / 主题
-├── Collections
-│   ├── 人物书单
-│   └── 主题路线
-└── People & Sources
-    ├── People
-    ├── Sources
-    └── Candidates
+└── Collections
+    ├── 人物书单
+    └── 主题路线
 ```
 
 Phase 1 可先把 Home 放在现有「书架」上方；Phase 2 再拆成独立 Tab。

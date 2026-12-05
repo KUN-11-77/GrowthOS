@@ -1,7 +1,7 @@
 # GrowthOS 2.0 — 产品设计基线（冻结稿）
 
 状态：**Design Freeze / 待确认 6 项实现决策**
-来源：`GrowthOS.docx`（174 页）+ 当前运行版本（schema v7）
+来源：`GrowthOS.docx`（174 页）+ 当前运行版本（schema v8）
 适用范围：产品、交互、数据模型、工程实现
 
 ---
@@ -137,7 +137,7 @@ Routine 不是第五种对象：它是 Event 或 Task 的重复规则。
 
 ### Library
 
-- 三个工作区：**My Library**（Books/Articles/Podcasts/Courses/Videos/Topics）、**Discover**、**People & Sources**。
+- 当前工作区：**My Library**、**Collections**；People & Sources 不做独立入口，来源数据保留在底层。
 - 书可属于多个 Collection；阅读队列：Inbox / Want to Read / Active / Completed / Archived。
 - 推荐必须保留：推荐人、来源、时间、语境、链接；不允许只有一个 AI 分数。
 - 阅读记录整合到资源详情；独立“阅读日志”只作为视图，不新增对象。
@@ -169,7 +169,7 @@ Routine 不是第五种对象：它是 Event 或 Task 的重复规则。
 | --- | --- | --- |
 | Phase 0 | 本基线、四页高保真、数据字典、ADR | 设计冻结，无未决 P0 |
 | Phase 1 | Today / Calendar / Inbox / Reflection 闭环 | 真实日程、拖拽、重复、撤销、自动保存 |
-| Phase 2 | Library 资源化、Discover、People & Sources | 封面/元数据/队列/推荐出处/转换 |
+| Phase 2 | Library 资源化、Discover | 封面/元数据/队列/推荐出处/转换 |
 | Phase 3 | Health / Growth / Insights 完整分析 | 口径准确、证据可追溯、缺失可见 |
 | Phase 4 | AI 阅读/复盘/发现/决策质量 | 建议可追溯、写入前确认、可撤销 |
 
@@ -186,7 +186,7 @@ Routine 不是第五种对象：它是 Event 或 Task 的重复规则。
 | D3 | Library 阅读日志 Tab | **保留为视图**，资源详情内合并 | 不新增对象，保留快速回看 |
 | D4 | Insights 五面板 vs 复利账本 | **复利账本作为默认面板**，逐步加 Time/Learning/Health/Growth/Decision | 复利是用户核心诉求；不推翻已认可页面 |
 | D5 | 统一 Resource 表 | **Phase 2 迁移**，当前 books 作为首个 subtype | 避免一次性重写书库与阅读记录 |
-| D6 | 能力层级 | **新增 `layer` 字段（schema v7）**，5 core + 2 support | UI 可分组，证据不迁移 |
+| D6 | 能力层级 | **新增 `layer` 字段（schema v8）**，5 core + 2 support | UI 可分组，证据不迁移 |
 
 > 冻结规则：以上决策确认后，任何变更需新增 ADR；不得在功能开发中悄悄改变对象边界。
 

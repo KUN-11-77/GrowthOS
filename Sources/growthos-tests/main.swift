@@ -102,10 +102,10 @@ test("日期区间、周起点与 DST 日长") {
     try expect(abs(week.end.timeIntervalSince(week.start) - 7 * 86400) < 1, "周区间长度错误")
 }
 
-test("数据库迁移到 v7、外键与完整性") {
+test("数据库迁移到 v8、外键与完整性") {
     try withApp { app in
         let version = try app.pool.read { db in try db.schemaVersion() }
-        try expect(version == 7, "schema 版本应为 7，实际 \(version)")
+        try expect(version == 8, "schema 版本应为 8，实际 \(version)")
         let integrity = try app.pool.read { db in try db.integrityCheck() }
         try expect(integrity == "ok", "完整性检查失败：\(integrity)")
         let violations = try app.pool.read { db in try db.foreignKeyViolations() }
@@ -117,6 +117,7 @@ test("种子：七能力、72 本中英候选书、七条阅读路线、来源�
     try withApp { app in
         try expect(app.growth.capabilities().count == 7, "能力数量不是 7")
         try expect(app.library.books().count == 72, "种子书籍数量不是 72")
+        try expect(app.library.books().first(where: { $0.isbn13 == "9781603580557" })?.titleZh == "系统之美", "英文书缺少中文译名")
         let languages = Set(app.library.books().map(\.language))
         try expect(languages == ["en", "zh"], "种子书籍未覆盖中英文")
         let collections = app.library.collections()
@@ -481,7 +482,7 @@ test("备份快照验证、篡改检测与恢复") {
         _ = try app.tasks.create(title: "备份前任务")
         let snapshot = try app.backup.createSnapshot()
         let manifest = try app.backup.verify(snapshot: snapshot.url)
-        try expect(manifest.schemaVersion == 7, "快照 schema 版本错误")
+        try expect(manifest.schemaVersion == 8, "快照 schema 版本错误")
         _ = try app.tasks.create(title: "备份后任务")
         try expect(app.tasks.list(.all).count == 2, "备份后任务未写入")
         try app.backup.restore(snapshot: snapshot.url)

@@ -90,7 +90,7 @@ struct BookDetailView: View {
     private func header(_ book: Book) -> some View {
         HStack(alignment: .top, spacing: Theme.Spacing.lg) {
             VStack(spacing: 6) {
-                BookCoverView(title: book.title, width: 136, height: 196, image: store.coverImage(for: book))
+                BookCoverView(title: book.displayTitle, width: 136, height: 196, image: store.coverImage(for: book))
                 Button("更换封面") { chooseCover(book) }
                     .font(.system(size: 9.5))
                     .buttonStyle(.plain)
@@ -98,10 +98,17 @@ struct BookDetailView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(book.title)
-                    .font(.system(size: 26, weight: .semibold, design: .serif))
+                Text(book.displayTitle)
+                    .font(.system(size: 30, weight: .regular, design: .serif))
                     .foregroundStyle(Theme.primaryText)
                     .textSelection(.enabled)
+                if let original = book.originalTitle {
+                    Text(original)
+                        .font(.system(size: 15, design: .serif))
+                        .italic()
+                        .foregroundStyle(Theme.secondaryText)
+                        .textSelection(.enabled)
+                }
                 if !book.subtitle.isEmpty {
                     Text(book.subtitle).font(Theme.body).foregroundStyle(Theme.secondaryText)
                 }
@@ -286,7 +293,7 @@ struct BookDetailView: View {
     private func createReadingNote(_ book: Book) {
         let created = store.performValue { app -> Note in
             let note = try app.reflection.createNote(kind: .readingNote,
-                                                     title: "《\(book.title)》读书笔记",
+                                                     title: "《\(book.displayTitle)》读书笔记",
                                                      body: "## 关键观点\n\n## 我的理解与质疑\n\n## 可应用之处\n")
             try app.links.link(fromType: .book, fromID: book.id, toType: .note, toID: note.id, relation: "readingNote")
             return note

@@ -28,6 +28,7 @@ public enum ProgressUnit: String, Codable, CaseIterable, Sendable {
 public struct Book: Identifiable, Hashable, Sendable {
     public var id: String
     public var title: String
+    public var titleZh: String
     public var subtitle: String
     public var isbn13: String?
     public var language: String
@@ -48,6 +49,12 @@ public struct Book: Identifiable, Hashable, Sendable {
 
     public var authorLine: String { authors.isEmpty ? "未知作者" : authors.joined(separator: " / ") }
 
+    public var displayTitle: String { titleZh.isEmpty ? title : titleZh }
+    public var originalTitle: String? {
+        guard !titleZh.isEmpty, titleZh != title else { return nil }
+        return title
+    }
+
     public var progressFraction: Double? {
         guard let totalUnits, totalUnits > 0 else { return nil }
         return min(1, max(0, progressValue / totalUnits))
@@ -63,6 +70,7 @@ public struct Book: Identifiable, Hashable, Sendable {
     public init(row: Row) throws {
         id = try row.requiredText("id")
         title = try row.requiredText("title")
+        titleZh = row.text("title_zh") ?? ""
         subtitle = row.text("subtitle") ?? ""
         isbn13 = row.text("isbn13")
         language = row.text("language") ?? "zh"

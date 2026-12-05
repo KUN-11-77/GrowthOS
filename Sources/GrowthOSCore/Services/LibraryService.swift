@@ -50,6 +50,18 @@ public final class LibraryService {
 
     // MARK: - Books
 
+    /// 为已有英文书目补齐中文常用译名；不覆盖用户已填写的 title_zh。
+    public func backfillChineseTitles() {
+        let map = LocalizedTitles.zhByISBN
+        guard !map.isEmpty else { return }
+        _ = try? pool.write { db in
+            for (isbn, zh) in map {
+                try db.run("UPDATE books SET title_zh = ? WHERE isbn13 = ? AND (title_zh IS NULL OR title_zh = '');",
+                           [.text(zh), .text(isbn)])
+            }
+        }
+    }
+
     public func books(status: BookStatus? = nil, collectionID: String? = nil, includeDeleted: Bool = false) -> [Book] {
         var sql = """
         SELECT DISTINCT b.* FROM books b

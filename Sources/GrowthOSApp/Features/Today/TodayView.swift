@@ -371,9 +371,9 @@ struct TodayView: View {
             } else {
                 ForEach(Array(reading)) { book in
                     HStack(alignment: .top, spacing: 10) {
-                        BookCoverView(title: book.title, width: 26, height: 38, image: store.coverImage(for: book))
+                        BookCoverView(title: book.displayTitle, width: 26, height: 38, image: store.coverImage(for: book))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(book.title)
+                            Text(book.displayTitle)
                                 .font(.system(size: 13, design: .serif))
                                 .lineLimit(2)
                             ProgressBar(value: book.progressFraction ?? 0, tint: Theme.accent, height: 2)

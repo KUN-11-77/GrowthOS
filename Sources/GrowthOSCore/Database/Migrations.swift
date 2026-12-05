@@ -15,6 +15,7 @@ enum Migrations {
         Migration(version: 5, name: "005_fts", sql: fts),
         Migration(version: 6, name: "006_curation", sql: curation),
         Migration(version: 7, name: "007_capability_layers", sql: capabilityLayers),
+        Migration(version: 8, name: "008_bilingual_titles", sql: bilingualTitles),
     ]
 
     private static let core = #"""
@@ -638,6 +639,10 @@ enum Migrations {
     private static let capabilityLayers = #"""
     ALTER TABLE capabilities ADD COLUMN layer TEXT NOT NULL DEFAULT 'core';
     UPDATE capabilities SET layer = 'support' WHERE name IN ('阅读学习', '身心基础');
+    """#
+
+    private static let bilingualTitles = #"""
+    ALTER TABLE books ADD COLUMN title_zh TEXT;
     """#
 
     private static let fts = #"""
