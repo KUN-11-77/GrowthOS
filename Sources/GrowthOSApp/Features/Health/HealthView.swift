@@ -410,8 +410,14 @@ struct AddSleepSheet: View {
             .pickerStyle(.segmented)
             .frame(width: 200)
 
-            DatePicker("入睡", selection: $sleepAt, displayedComponents: [.date, .hourAndMinute])
-            DatePicker("起床", selection: $wakeAt, displayedComponents: [.date, .hourAndMinute])
+            HStack(spacing: 12) {
+                DatePicker("入睡日期", selection: $sleepAt, displayedComponents: .date)
+                DatePicker("时间", selection: $sleepAt, displayedComponents: .hourAndMinute)
+            }
+            HStack(spacing: 12) {
+                DatePicker("起床日期", selection: $wakeAt, displayedComponents: .date)
+                DatePicker("时间", selection: $wakeAt, displayedComponents: .hourAndMinute)
+            }
             if wakeAt <= sleepAt {
                 Text("起床时间必须晚于入睡时间").font(Theme.tiny).foregroundStyle(Theme.error)
             }
@@ -488,7 +494,10 @@ struct EditSleepSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             SheetHeader(title: "修正睡眠记录", subtitle: "保留修改时间与原因，不覆盖原始事实。")
-            DatePicker("起床", selection: $wakeAt, displayedComponents: [.date, .hourAndMinute])
+            HStack(spacing: 12) {
+                DatePicker("起床日期", selection: $wakeAt, displayedComponents: .date)
+                DatePicker("时间", selection: $wakeAt, displayedComponents: .hourAndMinute)
+            }
             HStack {
                 Stepper("质量 \(quality)/5", value: $quality, in: 1...5)
                 Stepper("精力 \(energy)/5", value: $energy, in: 1...5)

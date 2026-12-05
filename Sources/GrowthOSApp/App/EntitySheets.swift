@@ -134,8 +134,14 @@ struct NewEventSheet: View {
                 DatePicker("开始日期", selection: $start, displayedComponents: .date)
                 DatePicker("结束日期（含）", selection: $end, displayedComponents: .date)
             } else {
-                DatePicker("开始", selection: $start, displayedComponents: [.date, .hourAndMinute])
-                DatePicker("结束", selection: $end, displayedComponents: [.date, .hourAndMinute])
+                HStack(spacing: 12) {
+                    DatePicker("开始日期", selection: $start, displayedComponents: .date)
+                    DatePicker("开始时间", selection: $start, displayedComponents: .hourAndMinute)
+                }
+                HStack(spacing: 12) {
+                    DatePicker("结束日期", selection: $end, displayedComponents: .date)
+                    DatePicker("结束时间", selection: $end, displayedComponents: .hourAndMinute)
+                }
                 if end <= start {
                     Text("结束时间必须晚于开始时间").font(Theme.tiny).foregroundStyle(Theme.error)
                 }
