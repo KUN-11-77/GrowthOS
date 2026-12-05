@@ -8,12 +8,12 @@ enum Theme {
     static let primaryText = Color.dynamic(light: NSColor(hex: 0x1E2226), dark: NSColor(hex: 0xF2F0EA))
     static let secondaryText = Color.dynamic(light: NSColor(hex: 0x6A675F), dark: NSColor(hex: 0xA8A39A))
     static let tertiaryText = Color.dynamic(light: NSColor(hex: 0x99938A), dark: NSColor(hex: 0x77736B))
-    static let accent = Color.dynamic(light: NSColor(hex: 0x2F6B52), dark: NSColor(hex: 0x9AC9AC))
+    static let accent = Color.dynamic(light: NSColor(hex: 0x3B6285), dark: NSColor(hex: 0x9CBFDD))
     static let success = Color.dynamic(light: NSColor(hex: 0x4F7A5E), dark: NSColor(hex: 0x8FB89C))
     static let warning = Color.dynamic(light: NSColor(hex: 0xA06A38), dark: NSColor(hex: 0xD2A06B))
     static let error = Color.dynamic(light: NSColor(hex: 0xA64B46), dark: NSColor(hex: 0xDF8A84))
     static let separator = Color.dynamic(light: NSColor(hex: 0xDDD7C9), dark: NSColor(hex: 0x34383D))
-    static let selection = Color.dynamic(light: NSColor(hex: 0xE7E7DC), dark: NSColor(hex: 0x2A312C))
+    static let selection = Color.dynamic(light: NSColor(hex: 0xE5E7E9), dark: NSColor(hex: 0x272D33))
 
     enum Spacing {
         static let xxs: CGFloat = 4

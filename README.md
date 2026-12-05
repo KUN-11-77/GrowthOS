@@ -14,6 +14,9 @@ macOS 优先、单用户、本地优先的个人成长与决策系统。核心�
   <img src="docs/assets/screenshots/today.png" width="49%" alt="Today">
   <img src="docs/assets/screenshots/library.png" width="49%" alt="Library">
 </p>
+<p>
+  <img src="docs/assets/screenshots/lists.png" width="100%" alt="Curated reading lists">
+</p>
 
 ## 目录
 
@@ -34,25 +37,28 @@ macOS 优先、单用户、本地优先的个人成长与决策系统。核心�
 
 | 模块 | 已实现 |
 | --- | --- |
-| **Today** | 日期/时区、Focus 3（上限、拖动排序、完成保留记录）、日程与时间块时间轴、冲突提示、正在读、睡眠与训练、今日复盘入口、已完成折叠 |
-| **Calendar** | 日/周/月/议程视图、点击空白建事件、拖动事件改时间、底部拖动改时长、任务拖入生成 TimeBlock、重复规则（日/周/月/年 + COUNT/UNTIL/BYDAY/BYMONTHDAY）、单次例外、此后拆分、跨午夜、DST 墙钟保持、⌘Z 撤销 |
+| **Today** | 日期/时区、Focus 3（上限、拖动排序、完成保留记录）、日程与时间块时间轴、冲突提示、每日一句（本地语录）、正在读、睡眠与训练、今日复盘入口、已完成折叠 |
+| **Calendar** | 日/周/月/议程视图、周视图从今天开始的滚动七天、点击空白建事件、拖动事件改时间、底部拖动改时长、任务拖入生成 TimeBlock、重复规则（日/周/月/年 + COUNT/UNTIL/BYDAY/BYMONTHDAY）、单次例外、此后拆分、跨午夜、DST 墙钟保持、⌘Z 撤销 |
 | **Inbox** | 全局快速收集、URL 本地规范化、显式转换为任务/日程/书籍/笔记、转换日志与撤销、批量转换逐条报告 |
-| **Library** | 封面书架/列表/主题路线、ISBN 校验与去重合并、无 ISBN 离线手填、阅读进度与总页数约束、ReadingSession、重读新 cycle、来源与人物库、发现候选、透明推荐排序、阅读记录 |
-| **Reflection** | Markdown 编辑器、700ms 防抖自动保存、关闭 flush、版本冲突不覆盖、手动快照与恢复、日记/周月季年复盘模板、决策日志（复查只追加）、原则修订 supersedes 链、AI 审阅面板（可选） |
+| **Library** | 72 本中英书目、真实封面书架/列表、12 份人物/领域精选书单（策展人头像与核验状态）、未来 3 个月 12 本阅读计划、ISBN 校验与去重合并、无 ISBN 离线手填、阅读进度与总页数约束、ReadingSession、重读新 cycle、来源与人物库、发现候选、透明推荐排序、阅读日志 |
+| **Reflection** | 纯文本优先编辑器、700ms 防抖自动保存、关闭 flush、版本冲突不覆盖、手动快照与恢复、日记/周月季年复盘模板、决策日志（复查只追加）、原则修订 supersedes 链、DeepSeek「整理为 Markdown」、Obsidian 单向导出 |
 | **Health** | 训练记录与动作组、主观强度、睡眠跨午夜记录、手动修正保留原因、7/30 天中位数与缺失夜晚、14 晚睡眠柱状图 |
 | **Growth** | 七项能力档案、证据时间线（链接真实对象 + 用户解释）、目标与复查日、能力停用不丢证据 |
-| **Insights** | 周/月/季聚合、时间分配、任务完成率、阅读/写作/训练/睡眠指标、样本天数与缺失率、输入→输出关系数；分母为零不显示 0% |
+| **Insights** | 近 12 个月复利账本、累计阅读曲线、月度账本、连续性、本期指标与分母；不做趋势预测 |
 
 基础设施：
 
-- SQLite 数据库 + 5 个只追加迁移（`001_core` → `005_fts`），外键、软删、版本号、UUIDv7。
+- SQLite 数据库 + 6 个只追加迁移（`001_core` → `006_curation`），外键、软删、版本号、UUIDv7。
 - 附件按 SHA-256 内容寻址去重；封面与附件本地存储。
 - FTS5 全文检索（书籍/笔记/来源条目）+ 中文子串回退。
 - 在线备份 API（`sqlite3_backup`）+ manifest SHA-256 + 完整性/外键校验 + 原子恢复 + pre-restore 回滚。
 - 完整导出：JSONL + Markdown + 附件 + manifest + ICS。
-- 每日滚动备份（可关闭）、回收站恢复。
+- 每日滚动备份（可关闭）、回收站恢复；切换模块自动回到书架/列表，不保留上一个详情。
+- 克制的动效：侧栏选中位移、书目悬停、累计曲线绘制、每日一句切换、勾选反馈、Toast 弹簧；不改变信息层级。
 - 日程本地通知（按 occurrence 排程；拒绝权限仍可保存）。
-- AI 层默认关闭，本地规则审阅，输出永远只是 Suggestion。
+- AI 层默认关闭；支持 DeepSeek（OpenAI-compatible）与本地规则，API Key 存 Keychain，输出永远只是 Suggestion。
+- Obsidian 单向导出，Vault 路径可选；数据库仍是事实源。
+- 每日一句本地语录库，可按日切换/收藏到 Inbox；不使用语音播放。
 
 ## 设计原则
 
@@ -63,7 +69,7 @@ macOS 优先、单用户、本地优先的个人成长与决策系统。核心�
 5. **不依赖外部服务运行。** 核心数据与功能完全本地可用。
 6. **所有重要内容可追溯。** 推荐、决策、AI 建议都保留来源与原始对象 ID。
 
-视觉上刻意避开「AI 仪表盘」：暖纸底色、细规则线、New York 衬线标题、SF Pro 正文、单一松绿强调色与赭石种子点；不使用渐变卡片、发光、阴影堆叠或每个区块都套圆角卡片。品牌标识与 WealthOS 同系列（绿色 G + 向上箭头），资产原样保存在 `Resources/Brand/`，不再二次绘制。
+视觉上刻意避开「AI 仪表盘」：暖纸底色、细规则线、New York 衬线标题、SF Pro 正文、墨蓝强调色与赭石点；不使用渐变卡片、发光、阴影堆叠或每个区块都套圆角卡片。品牌标识与 WealthOS 同系列（G + 向上箭头），保留箭形，仅把颜色从绿色改为墨蓝；母版保存在 `Resources/Brand/`。
 
 ## 技术架构
 
@@ -111,6 +117,7 @@ open dist/GrowthOS.app
 - 日志只记录错误码与操作，不写日记正文、健康记录或完整提示词。
 - 备份包含 schema 版本、文件 SHA-256 与创建时间；恢复前先验证哈希、`integrity_check` 与外键，再原子替换；失败自动回滚到 pre-restore 副本。
 - 导出格式开放：JSONL（逐表）+ Markdown（笔记）+ 附件 + ICS；迁移或停止使用都不会被锁定。
+- 书名与封面版权归原出版方；封面取自 Open Library 公开接口，仅用于个人书架展示，可在书籍详情替换。
 
 ## 快捷键
 
@@ -160,7 +167,7 @@ docs/
 swift run growthos-tests
 ```
 
-当前结果：**27 / 27 通过**。覆盖 UUIDv7、ISBN、日期/DST、迁移与完整性、任务状态机与 Focus 上限、重复规则（COUNT/UNTIL/月末/DST/例外/拆分）、跨午夜、时间块撤销与版本冲突、书籍去重与离线手填、阅读周期、自动保存冲突与版本恢复、决策/原则、Inbox 转换撤销、睡眠中位数、能力证据、中文搜索、指标分母、备份篡改检测与恢复、导出、AI 关闭与建议边界、封面附件去重、回收站恢复。
+当前结果：**29 / 29 通过**。覆盖 UUIDv7、ISBN、日期/DST、迁移与完整性、任务状态机与 Focus 上限、重复规则（COUNT/UNTIL/月末/DST/例外/拆分）、跨午夜、时间块撤销与版本冲突、书籍去重与离线手填、阅读周期、自动保存冲突与版本恢复、决策/原则、Inbox 转换撤销、睡眠中位数、能力证据、中文搜索、指标分母、备份篡改检测与恢复、导出、AI 关闭与建议边界、封面附件去重、回收站恢复、Obsidian 导出与精选书单元数据。
 
 详见 [docs/test-report.md](docs/test-report.md) 与 [docs/requirements-traceability.md](docs/requirements-traceability.md)。
 
@@ -168,9 +175,10 @@ swift run growthos-tests
 
 对照蓝图 v0.2，以下部分仍是 Phase 1.5/2 范围，代码中保留数据模型或接口但未声称完成：
 
-- **外部 AI Provider**：目前只有本地规则审阅；`AIService` 保留 Suggestion / consent / scope 合同，未接任何云模型。
+- **外部 AI**：已接 DeepSeek（需自备 API Key）；OpenAI/其他 Provider 未接。整理结果仍需确认才写入。
 - **内容发现管线**：Source / SourceItem / Claim / Recommendation 表与透明排序已就绪，但 RSS 抓取、播客元数据、访谈抽取未实现；不会伪造推荐。
 - **导入**：Onboarding 明确「稍后导入」；CSV / Markdown 批量导入尚未实现。
+- **Obsidian**：只做单向导出，不回读 Obsidian 修改；Vault 冲突策略是最小实现。
 - **播客**：数据层以 SourceItem 承载，独立节目/单集/播放进度 UI 未实现。
 - **Insights 图表**：时间分配为条形列表，其余为带分母的指标卡；未做完整图表库。
 - **通知**：本地通知已接入，但未做提醒权限引导的完整首次流程。

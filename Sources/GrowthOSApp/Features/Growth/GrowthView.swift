@@ -7,6 +7,7 @@ struct GrowthView: View {
     @State private var showGoalSheet = false
     @State private var evidenceTarget: Capability?
     @State private var showEvidenceSheet = false
+    @State private var showAnalysis = false
 
     var body: some View {
         ScrollView {
@@ -35,25 +36,40 @@ struct GrowthView: View {
                 AddEvidenceSheet(capability: evidenceTarget).environmentObject(store)
             }
         }
+        .sheet(isPresented: $showAnalysis) {
+            GrowthAnalysisSheet().environmentObject(store)
+        }
     }
 
     private var intro: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("能力不是分数，是证据").font(.system(size: 19, weight: .semibold, design: .serif))
-                Text("每项能力记录定义、训练方式与真实成果。证据必须链接具体对象，并写下「证明了什么 / 仍不确定什么」；完成任务本身只证明行动发生。")
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 18) {
-                    Label("\(store.capabilities.filter(\.isActive).count) 项能力", systemImage: "square.stack.3d.up")
-                    Label("\(totalEvidence) 条证据", systemImage: "checkmark.seal")
-                    Label("0 个伪精确分数", systemImage: "xmark.circle")
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Kicker(text: "能力档案")
+                    Text("证据与轨迹")
+                        .font(.system(size: 30, weight: .regular, design: .serif))
+                    Text("七项能力的定义、训练方式与证据时间线。AI 分析只读这些证据，不修改任何记录。")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineSpacing(3)
                 }
-                .font(Theme.tiny)
-                .foregroundStyle(Theme.tertiaryText)
+                Spacer()
+                Button {
+                    showAnalysis = true
+                } label: {
+                    Label("AI 分析", systemImage: "sparkles")
+                }
+                .buttonStyle(SecondaryButtonStyle())
             }
+            HStack(spacing: 20) {
+                Text("\(store.capabilities.filter(\.isActive).count) 项能力")
+                Text("\(totalEvidence) 条证据")
+                Text("\(store.goals.filter { $0.status == .active }.count) 个进行中目标")
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(Theme.tertiaryText)
         }
+        .padding(.bottom, 4)
     }
 
     private var totalEvidence: Int {
@@ -232,7 +248,7 @@ struct CapabilityDetailSheet: View {
 
                         let evidence = store.services?.growth.evidence(capabilityID: capability.id) ?? []
                         if evidence.isEmpty {
-                            Text("还没有证据。证据不是自评分数，而是真实成果加上你的解释。")
+                            Text("还没有证据。可以从一条笔记、一次决策或一个项目复盘开始添加。")
                                 .font(Theme.small).foregroundStyle(Theme.tertiaryText)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(Theme.Spacing.md)

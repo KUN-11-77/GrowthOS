@@ -199,7 +199,7 @@ struct PrincipleSection: View {
 
                 if store.principles.isEmpty {
                     EmptyStateView(title: "还没有形成原则",
-                                   message: "原则不是口号，而是你在具体情境中验证过的判断。写下适用情境、反例与证据。",
+                                   message: "原则需要适用情境、反例与证据。先写一条你愿意在现实中检验的判断。",
                                    actionTitle: "写下第一条原则") { showCreate = true }
                         .frame(height: 300)
                 } else {

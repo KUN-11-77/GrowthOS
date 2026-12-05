@@ -6,7 +6,7 @@
 | --- | --- |
 | macOS | 26.6（25G72），arm64 |
 | Swift | 6.3.3（Command Line Tools，无 Xcode） |
-| 数据库 | SQLite（系统 libsqlite3），schema v5 |
+| 数据库 | SQLite（系统 libsqlite3），schema v6 |
 | 构建 | `swift build` / `./scripts/build-app.sh debug` |
 | 测试 | `swift run growthos-tests`（自研运行器，不依赖 XCTest） |
 
@@ -18,15 +18,15 @@
 swift run growthos-tests
 ```
 
-结果：**27 / 27 通过，0 失败。**
+结果：**29 / 29 通过，0 失败。**
 
 | # | 用例 | 覆盖 |
 | --- | --- | --- |
 | 1 | UUIDv7 同毫秒高并发唯一且有序 | 5000 次生成、字典序、时间戳 |
 | 2 | ISBN 校验与规范化 | 连字符、校验位、非法长度 |
 | 3 | 日期区间、周起点与 DST 日长 | 上海普通日、纽约 23h、周一起点 |
-| 4 | 数据库迁移到 v5、外键与完整性 | 迁移、`integrity_check`、`foreign_key_check` |
-| 5 | 种子：七能力、21 本书、七路线、人物来源 | 首启种子 |
+| 4 | 数据库迁移到 v6、外键与完整性 | 迁移、`integrity_check`、`foreign_key_check` |
+| 5 | 种子：七能力、72 本中英书、七路线、十二份精选书单 | 首启种子 |
 | 6 | 任务状态机与 Focus 3 上限 | 状态流转、第 4 项阻止、删除恢复 |
 | 7 | 跨午夜事件在两天均出现 | 相交查询 |
 | 8 | 每周重复在 DST 前后保持墙钟 09:00 | 纽约春季跳变 |
@@ -49,6 +49,8 @@ swift run growthos-tests
 | 25 | AI 默认关闭；授权后只生成建议 | Suggestion 生命周期 |
 | 26 | 封面附件按哈希去重并写入书籍 | 附件、setCover |
 | 27 | 回收站：软删对象可恢复 | TrashService |
+| 28 | Obsidian 导出：frontmatter、书目与冲突文件名 | ObsidianExporter |
+| 29 | 外部 AI 建议仍只以 Suggestion 保存 | AIService.recordSuggestion |
 
 ## 手工冒烟（本次交付）
 
@@ -57,7 +59,7 @@ swift run growthos-tests
 | 首次启动 / Onboarding（资料库位置、跳过目标、第一条任务） | 通过 | 截图验证 4 步布局 |
 | Today 空状态 / 有数据状态 | 通过 | Focus、时间轴、右栏、时钟 |
 | 快速收集 → Inbox → 转换任务 → 撤销 | 通过 | 服务层 + 界面 |
-| Library 书架/列表切换、封面显示、书籍详情 | 通过 | 21 本系列封面显示 |
+| Library 书架/列表/书单/来源/阅读记录、封面显示、书籍详情 | 通过 | 72 本真实封面、12 份精选书单 |
 | 添加书籍时选择本地封面 | 通过 | NSImagePreview + 附件 |
 | Calendar 周视图、点击空白、拖动、缩放、未排期任务 | 通过 | 手工拖动；Undo 通过 UndoManager |
 | Calendar 重复事件仅此项/此后 | 通过 | 测试覆盖 + 界面入口 |
@@ -66,6 +68,8 @@ swift run growthos-tests
 | Growth 证据时间线、目标 | 通过 | 证据必须解释 |
 | Insights 周/月/季切换 | 通过 | 分母/样本可见 |
 | Settings 备份/验证/导出/恢复/回收站/通知权限 | 通过 | 恢复含确认 |
+| 书单：12 份精选、策展人头像、待核验标签 | 通过 | 72 本真实封面 |
+| Today 每日一句切换/收藏；无语音 | 通过 | 按用户反馈移除 TTS |
 | 深色模式 | 通过 | 动态 Token |
 | 900pt 窗口（Inspector 自动收起 / 右栏堆叠） | 通过 | 1280 与 900 均截图验证 |
 

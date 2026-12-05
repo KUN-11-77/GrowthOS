@@ -16,6 +16,10 @@ public final class GrowthService {
         return (try? pool.read { db in try db.query(sql).map(Capability.init(row:)) }) ?? []
     }
 
+    public func linkedEvidenceTitles(_ capabilityID: String) -> [String] {
+        evidence(capabilityID: capabilityID).map(\.objectTitle)
+    }
+
     public func capability(_ id: String) throws -> Capability {
         let rows = try pool.read { db in try db.query("SELECT * FROM capabilities WHERE id = ? AND deleted_at IS NULL;", [.text(id)]) }
         guard let row = rows.first else { throw DomainError.notFound("能力不存在") }

@@ -241,3 +241,45 @@ public struct InsightsSnapshot: Hashable, Sendable {
     public var sleepNights: Int
     public var inputOutputPairs: Int
 }
+
+
+// MARK: - Compounding / accumulation
+
+public struct AccumulationMonth: Identifiable, Hashable, Sendable {
+    public var id: String { key }
+    public var key: String          // yyyy-MM
+    public var label: String        // 2026年3月
+    public var readingMinutes: Int
+    public var writingNotes: Int
+    public var publishedNotes: Int
+    public var workoutDays: Int
+    public var activityMinutes: Int
+    public var sleepNights: Int
+    public var cumulativeReadingHours: Double
+
+    public init(key: String, label: String, readingMinutes: Int, writingNotes: Int, publishedNotes: Int,
+                workoutDays: Int, activityMinutes: Int, sleepNights: Int, cumulativeReadingHours: Double) {
+        self.key = key
+        self.label = label
+        self.readingMinutes = readingMinutes
+        self.writingNotes = writingNotes
+        self.publishedNotes = publishedNotes
+        self.workoutDays = workoutDays
+        self.activityMinutes = activityMinutes
+        self.sleepNights = sleepNights
+        self.cumulativeReadingHours = cumulativeReadingHours
+    }
+}
+
+public struct AccumulationReport: Sendable {
+    public var months: [AccumulationMonth]
+    public var totalReadingMinutes: Int
+    public var totalWritingNotes: Int
+    public var totalPublishedNotes: Int
+    public var totalWorkoutDays: Int
+    public var totalActivityMinutes: Int
+    public var totalSleepNights: Int
+    public var activeMonths: Int
+    public var streakMonths: Int
+    public var currentMonth: AccumulationMonth?
+}

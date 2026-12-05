@@ -102,10 +102,10 @@ test("日期区间、周起点与 DST 日长") {
     try expect(abs(week.end.timeIntervalSince(week.start) - 7 * 86400) < 1, "周区间长度错误")
 }
 
-test("数据库迁移到 v5、外键与完整性") {
+test("数据库迁移到 v6、外键与完整性") {
     try withApp { app in
         let version = try app.pool.read { db in try db.schemaVersion() }
-        try expect(version == 5, "schema 版本应为 5，实际 \(version)")
+        try expect(version == 6, "schema 版本应为 6，实际 \(version)")
         let integrity = try app.pool.read { db in try db.integrityCheck() }
         try expect(integrity == "ok", "完整性检查失败：\(integrity)")
         let violations = try app.pool.read { db in try db.foreignKeyViolations() }
@@ -113,11 +113,25 @@ test("数据库迁移到 v5、外键与完整性") {
     }
 }
 
-test("种子：七能力、21 本候选书、七条阅读路线、来源人物") {
+test("种子：七能力、72 本中英候选书、七条阅读路线、来源人物") {
     try withApp { app in
         try expect(app.growth.capabilities().count == 7, "能力数量不是 7")
-        try expect(app.library.books().count == 21, "种子书籍数量不是 21")
-        try expect(app.library.collections().count == 7, "阅读路线数量不是 7")
+        try expect(app.library.books().count == 72, "种子书籍数量不是 72")
+        let languages = Set(app.library.books().map(\.language))
+        try expect(languages == ["en", "zh"], "种子书籍未覆盖中英文")
+        let collections = app.library.collections()
+        try expect(collections.filter { !$0.isCurated }.count == 7, "阅读路线数量不是 7")
+        try expect(collections.filter(\.isCurated).count == 12, "精选书单数量不是 12")
+        try expect(collections.filter(\.isCurated).allSatisfy { !$0.curator.isEmpty && !$0.description.isEmpty }, "精选书单缺少策展信息")
+        if let plan = collections.first(where: { $0.name.contains("3 个月") }) {
+            let ordered = app.library.books(collectionID: plan.id)
+            try expect(ordered.count == 12, "三个月计划不是 12 本")
+            try expect(ordered.first?.title == "Thinking in Systems", "计划顺序没有按 position")
+            try expect(ordered.contains { $0.language == "zh" }, "三个月计划缺少中文书")
+            try expect(ordered.contains { $0.language == "en" }, "三个月计划缺少英文书")
+        } else {
+            throw TestFailure(message: "缺少三个月阅读计划")
+        }
         try expect(app.library.people().count >= 10, "人物来源不足")
         try expect(app.library.sources().count >= 10, "内容来源不足")
     }
@@ -467,7 +481,7 @@ test("备份快照验证、篡改检测与恢复") {
         _ = try app.tasks.create(title: "备份前任务")
         let snapshot = try app.backup.createSnapshot()
         let manifest = try app.backup.verify(snapshot: snapshot.url)
-        try expect(manifest.schemaVersion == 5, "快照 schema 版本错误")
+        try expect(manifest.schemaVersion == 6, "快照 schema 版本错误")
         _ = try app.tasks.create(title: "备份后任务")
         try expect(app.tasks.list(.all).count == 2, "备份后任务未写入")
         try app.backup.restore(snapshot: snapshot.url)
@@ -556,6 +570,47 @@ test("回收站：软删对象可恢复") {
         try expect(try app.reflection.note(note.id).title == "删除笔记", "笔记未恢复")
         try expect(try app.tasks.get(task.id).title == "删除任务", "任务未恢复")
         try expect(try app.calendar.event(event.id).title == "删除日程", "日程未恢复")
+    }
+}
+
+
+test("Obsidian 导出：frontmatter、书目与冲突文件名") {
+    try withApp { app in
+        let book = try app.library.add(BookCandidate(title: "导出书目", isbn: "9780306406157", authors: ["作者"]))
+        let note = try app.reflection.createNote(kind: .readingNote, title: "读书/笔记:测试", body: "## 观点\n内容")
+        let vault = tempRoot()
+        try FileManager.default.createDirectory(at: vault, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: vault) }
+
+        let url = try ObsidianExporter.export(note: note, book: book, vaultURL: vault, folder: "GrowthOS")
+        try expect(url.path.contains("Reading Notes"), "阅读笔记目录错误")
+        try expect(!url.lastPathComponent.contains("/"), "文件名未清理非法字符")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        try expect(text.contains("growthos_id: \"\(note.id)\""), "缺少 growthos_id")
+        try expect(text.contains("book: \"导出书目\""), "缺少书目 frontmatter")
+        try expect(text.contains(note.bodyMD), "正文未导出")
+
+        let note2 = try app.reflection.createNote(kind: .readingNote, title: "读书/笔记:测试", body: "另一篇")
+        let url2 = try ObsidianExporter.export(note: note2, book: nil, vaultURL: vault, folder: "GrowthOS")
+        try expect(url2 != url, "同名笔记覆盖了已有文件")
+        try expect(url2.lastPathComponent.contains(note2.id.prefix(8)), "冲突文件未追加 ID")
+    }
+}
+
+test("外部 AI 建议仍只以 Suggestion 保存") {
+    try withApp { app in
+        try app.settings.setBool("ai_enabled", true)
+        try app.ai.grantConsent(purpose: "测试", scope: ["note": ["demo"]])
+        let suggestion = try app.ai.recordSuggestion(
+            kind: .writingReview, model: "deepseek-chat", promptVersion: "deepseek-reading-note-v1",
+            input: "原始记录", content: "## 一句话概括\n测试", objectRefs: ["note": ["demo"]]
+        )
+        try expect(suggestion.status == "proposed", "外部建议状态错误")
+        try expect(suggestion.content.contains("一句话概括"), "建议内容未保存")
+        try expect(app.ai.suggestions().contains { $0.id == suggestion.id }, "建议未进入列表")
+        let before = app.reflection.notes().count
+        try app.ai.accept(suggestion.id)
+        try expect(app.reflection.notes().count == before, "接受建议不应直接写入笔记")
     }
 }
 

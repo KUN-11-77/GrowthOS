@@ -21,14 +21,14 @@
 | primaryText | `#1E2226` | `#F2F0EA` | 标题/正文 |
 | secondaryText | `#6A675F` | `#A8A39A` | 辅助 |
 | tertiaryText | `#99938A` | `#77736B` | 元信息 |
-| accent | `#2F6B52` | `#9AC9AC` | 链接、选中、主按钮 |
+| accent | `#3B6285` | `#9CBFDD` | 链接、选中、主按钮 |
 | success | `#4F7A5E` | `#8FB89C` | 完成 |
 | warning | `#A06A38` | `#D2A06B` | 重点序号、注意 |
 | error | `#A64B46` | `#DF8A84` | 冲突/危险 |
 | separator | `#DDD7C9` | `#34383D` | 细规则线 |
-| selection | `#E7E7DC` | `#2A312C` | 选中底 |
+| selection | `#E5E7E9` | `#272D33` | 选中底 |
 
-品牌绿只用于标识与界面强调；赭石是「种子点」，不是装饰主色。
+品牌墨蓝用于标识与界面强调；赭石是「种子点」，不是装饰主色。
 
 ## 3. 字体
 
@@ -72,7 +72,19 @@
 - **Calendar**：网格线与事件块低对比，冲突才用红色；未排期任务在右侧 220pt 栏。
 - **Health/Growth/Insights**：数字大、说明短；图表说明口径。
 
-## 7. 交互
+## 7. 动效
+
+- 模块切换：180–220ms 透明度过渡；不横向滑动，避免打断阅读。
+- 侧栏选中：`matchedGeometryEffect` 位移 + 300ms 弹簧；选中条与文字同时过渡。
+- 书目卡片：悬停 1.2% 放大 + 极轻阴影，180ms ease-out；不改变布局。
+- 复利曲线：首次出现 850ms 从左到右绘制；面积淡入。
+- 每日一句：切换时 240ms 淡入 + 4pt 上移，不自动朗读。
+- 勾选：260ms 弹簧缩放 + 勾号淡入。
+- 当前时间线：红色圆点 1.6s 呼吸；不做全屏闪烁。
+- Toast：360ms 弹簧自底部进入。
+- 动效只用于反馈与空间连续性，不用于装饰；避免视差、发光和持续运动。
+
+## 8. 交互
 
 - 全局：⌘K 命令面板、⌘F 搜索、⌘N/⇧⌘N/⌥⌘N 新建、⇧⌘K 收集。
 - 日历拖动/缩放提交后注册 UndoManager；Escape 取消。
@@ -80,9 +92,9 @@
 - 删除进回收站，可恢复；彻底删除需在设置中二次操作。
 - 所有异步/失败状态必须有文字，不只靠 toast。
 
-## 8. 品牌
+## 9. 品牌
 
-- 标识与 WealthOS 同系列：绿色 G + 向上箭头，深松绿底；母版见 `Resources/Brand/growthos-series-source.jpg`。
-- **不要再重绘或改动 Logo**；应用图标由母版裁切生成，界面侧栏直接使用 `NSApplication.applicationIconImage`。
-- 文档用 `docs/assets/lockup.png`（原样锁版），不要自行替换字体或改箭头。
+- 标识与 WealthOS 同系列：G + 向上箭头；保留箭形，当前为墨蓝渐变 + 深墨底。母版见 `Resources/Brand/growthos-series-source.jpg`。
+- 颜色调整通过母版的色相/双色调映射生成，不重新绘制箭形；界面侧栏直接使用 `NSApplication.applicationIconImage`。
+- 文档用 `docs/assets/lockup.png`（墨蓝锁版），不要自行替换字体或改箭头。
 - 种子书封面是 GrowthOS Library 系列设计，用户可替换；不要声称是出版社原图。

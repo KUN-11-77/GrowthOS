@@ -12,6 +12,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp ".build/$CONFIG/GrowthOS" "$APP/Contents/MacOS/GrowthOS"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp -R Resources/Covers "$APP/Contents/Resources/Covers"
+cp -R Resources/Avatars "$APP/Contents/Resources/Avatars"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

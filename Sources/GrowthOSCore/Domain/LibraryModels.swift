@@ -127,6 +127,11 @@ public struct BookCollection: Identifiable, Hashable, Sendable {
     public var kind: String
     public var sortOrder: Int
     public var bookCount: Int
+    public var curator: String
+    public var sourceNote: String
+    public var description: String
+    public var verificationState: String
+    public var isCurated: Bool
 
     public init(row: Row) throws {
         id = try row.requiredText("id")
@@ -134,6 +139,11 @@ public struct BookCollection: Identifiable, Hashable, Sendable {
         kind = row.text("kind") ?? "topic"
         sortOrder = Int(row.intOr("sort_order"))
         bookCount = Int(row.intOr("book_count"))
+        curator = row.text("curator") ?? ""
+        sourceNote = row.text("source_note") ?? ""
+        description = row.text("description") ?? ""
+        verificationState = row.text("verification_state") ?? "unverified"
+        isCurated = row.bool("is_curated")
     }
 }
 

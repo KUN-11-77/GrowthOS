@@ -64,6 +64,9 @@ SQLite + FTS5 + 文件系统附件
 **004_discovery**
 `ai_suggestions, consent_log`
 
+**006_curation**
+`collections` 增加 `curator, source_note, description, verification_state, is_curated`；精选书单以 `is_curated=1` 区分于七条基础阅读路线。
+
 **005_fts**
 `books_fts, notes_fts, source_items_fts` 与触发器；迁移末尾重建并校验。
 
@@ -129,7 +132,11 @@ SQLite + FTS5 + 文件系统附件
 
 ## 10. 种子与品牌
 
-- 首次启动种子：七项能力、七条阅读路线、21 本候选书、人物/来源研究队列、四个训练模板。
+- 首次启动种子：七项能力、七条阅读路线、72 本中英候选书、12 份人物/领域精选书单、人物/来源研究队列、四个训练模板。
 - 种子书不伪造「某人推荐」；出处写「蓝图种子书单（未核验个人推荐，仅作候选）」。
-- 系列封面为 GrowthOS Library 自有设计，存 `Resources/Covers/<isbn>.jpg`，首次启动写入附件并关联；用户可在书籍详情替换为任意本地图片。
-- 品牌母版存 `Resources/Brand/`，与 WealthOS 同系列；应用不重新绘制 Logo。
+- 72 本书覆盖中英文；7 条基础路线 + 12 份人物/领域精选书单。精选书单记录策展人、来源说明与 `unverified` 状态，UI 显示「待逐条核验」。
+- 真实封面来自 Open Library 公开封面接口，按 ISBN 缓存为附件；用户可在书籍详情替换为本地图片。封面只用于个人书架展示。
+- 封面资源存 `Resources/Covers/<isbn>.jpg`，首次启动写入附件并关联；用户可在书籍详情替换为任意本地图片。
+- 品牌母版存 `Resources/Brand/`，与 WealthOS 同系列（箭形）；当前配色为墨蓝，通过色相/双色调映射从母版生成，不重新绘制图形。
+- AI：`AIService` 保存 Suggestion；DeepSeek 通过 `DeepSeekClient` 调用，Keychain 存 Key，请求前展示范围。
+- Obsidian：`ObsidianExporter` 单向写 Markdown，不读回。

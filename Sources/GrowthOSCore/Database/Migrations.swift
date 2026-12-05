@@ -13,6 +13,7 @@ enum Migrations {
         Migration(version: 3, name: "003_health_growth", sql: healthGrowth),
         Migration(version: 4, name: "004_discovery", sql: discovery),
         Migration(version: 5, name: "005_fts", sql: fts),
+        Migration(version: 6, name: "006_curation", sql: curation),
     ]
 
     private static let core = #"""
@@ -623,6 +624,14 @@ enum Migrations {
         granted_at INTEGER NOT NULL,
         revoked_at INTEGER
     );
+    """#
+
+    private static let curation = #"""
+    ALTER TABLE collections ADD COLUMN curator TEXT;
+    ALTER TABLE collections ADD COLUMN source_note TEXT;
+    ALTER TABLE collections ADD COLUMN description TEXT;
+    ALTER TABLE collections ADD COLUMN verification_state TEXT NOT NULL DEFAULT 'unverified';
+    ALTER TABLE collections ADD COLUMN is_curated INTEGER NOT NULL DEFAULT 0;
     """#
 
     private static let fts = #"""

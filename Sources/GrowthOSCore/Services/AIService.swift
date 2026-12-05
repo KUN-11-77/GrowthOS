@@ -11,6 +11,7 @@ public enum AITaskKind: String, CaseIterable, Sendable {
     case daily = "AI-DAILY-01"
     case weekly = "AI-WEEK-01"
     case knowledge = "AI-KNOW-01"
+    case growthAnalysis = "AI-GROW-01"
 
     public var label: String {
         switch self {
@@ -23,6 +24,7 @@ public enum AITaskKind: String, CaseIterable, Sendable {
         case .daily: return "每日复盘"
         case .weekly: return "周复盘"
         case .knowledge: return "知识搜索"
+        case .growthAnalysis: return "能力分析"
         }
     }
 
@@ -106,6 +108,26 @@ public final class AIService {
         return try suggestion(id)
     }
 
+    /// 记录外部 Provider（如 DeepSeek）返回的审阅结果；仍然只是 Suggestion。
+    @discardableResult
+    public func recordSuggestion(kind: AITaskKind, model: String, promptVersion: String,
+                                 input: String, content: String,
+                                 objectRefs: [String: [String]] = [:]) throws -> AISuggestionRecord {
+        let hash = SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
+        let scopeJSON = (try? JSONSerialization.data(withJSONObject: objectRefs, options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        let id = UUIDv7.generate()
+        let now = DateUtils.nowMillis()
+        try pool.write { db in
+            try db.run("""
+            INSERT INTO ai_suggestions(id, created_at, updated_at, kind, model, prompt_version, input_hash, content, status, scope_json)
+            VALUES (?,?,?,?,?,?,?,?, 'proposed', ?);
+""",
+            [.text(id), .int(now), .int(now), .text(kind.rawValue), .text(model), .text(promptVersion),
+             .text(hash), .text(content), .text(scopeJSON)])
+        }
+        return try suggestion(id)
+    }
+
     public func suggestion(_ id: String) throws -> AISuggestionRecord {
         let rows = try pool.read { db in try db.query("SELECT * FROM ai_suggestions WHERE id = ?;", [.text(id)]) }
         guard let row = rows.first else { throw DomainError.notFound("建议不存在") }
@@ -182,7 +204,7 @@ public final class AIService {
             lines.append("- 对照上周复盘，找出重复出现的同一类阻碍。")
             lines.append("## 下周小实验")
             lines.append("- 只选一个可在一周内验证结果的改变。")
-        case .readingReview, .discovery, .podcast, .knowledge:
+        case .readingReview, .discovery, .podcast, .knowledge, .growthAnalysis:
             lines.append("## 说明")
             lines.append("- 该任务需要外部来源与检索能力；当前版本未联网。请在 Library 中手动添加来源与候选，并保留原始出处。")
         }

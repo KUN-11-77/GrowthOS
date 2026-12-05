@@ -21,8 +21,13 @@ struct OnboardingView: View {
                 .frame(width: 300)
             Rectangle().fill(Theme.separator).frame(width: 1)
             VStack(alignment: .leading, spacing: 0) {
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Group {
+                    content
+                }
+                .id(step)
+                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 8)),
+                                        removal: .opacity.combined(with: .offset(x: -8))))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.horizontal, 56)
                     .padding(.top, 52)
                 footer
@@ -143,7 +148,7 @@ struct OnboardingView: View {
     private var goalStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("先放一个长期方向", "02 · DIRECTION")
-            Text("目标描述方向和结果，不是每日打卡。跳过也没关系——七项能力已建立空白定义模板，那是起点而不是对你的评价。")
+            Text("目标描述方向与结果，可以跳过。七项能力已建立空白模板，作为长期积累的起点。")
                 .font(.system(size: 14.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)
@@ -193,7 +198,7 @@ struct OnboardingView: View {
     private var firstTaskStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("创建第一件事", "04 · FIRST ACTION")
-            Text("30 秒后你应该知道今天最重要的一件事。创建后可以加入 Today Focus，或拖到 Calendar 安排时间。")
+            Text("Today 会显示今天的安排。创建后可以加入重点，或拖到日历安排时间。")
                 .font(.system(size: 14.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)

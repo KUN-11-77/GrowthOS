@@ -1,78 +1,112 @@
 import Foundation
 
 public enum ReflectionTemplate {
+    /// 模板刻意使用纯文本小节标题，而不是 Markdown 语法：
+    /// 用户可以直接当作普通文档写；需要标题/列表时再用编辑器工具栏。
     public static func prompt(for kind: NoteKind) -> String {
         switch kind {
         case .dailyReflection:
             return """
-            ## 今天值得保留的
-            -
-            ## 主要阻碍
-            -
-            ## 明天的一个调整
-            -
+            今天值得保留的
+
+
+            主要阻碍
+
+
+            明天的一个调整
+
             """
         case .weeklyReview:
             return """
-            ## 本周真正的成果（附证据）
-            -
-            ## 没做好的事与原因
-            -
-            ## 被推翻的假设
-            -
-            ## 身体与精力
-            -
-            ## 下周唯一改变
-            -
+            本周真正的成果（附证据）
+
+
+            没做好的事与原因
+
+
+            被推翻的假设
+
+
+            身体与精力
+
+
+            下周唯一改变
+
             """
         case .monthlyReview:
             return """
-            ## 目标变化
-            -
-            ## 重复出现的阻碍
-            -
-            ## 本月证据
-            -
+            目标变化
+
+
+            重复出现的阻碍
+
+
+            本月证据
+
             """
         case .quarterlyReview:
             return """
-            ## 过去（半年前的我）
-            -
-            ## 现在（代表证据）
-            -
-            ## 仍然不足
-            -
-            ## 方向选择
-            -
+            过去（半年前的我）
+
+
+            现在（代表证据）
+
+
+            仍然不足
+
+
+            方向选择
+
             """
         case .annualReview:
             return """
-            ## 这一年创造了什么
-            -
-            ## 原则修订
-            -
-            ## 重大决策结果
-            -
+            这一年创造了什么
+
+
+            原则修订
+
+
+            重大决策结果
+
             """
         case .decision:
             return """
-            ## 问题
-            ## 当时的信息与选项
-            ## 预期与关键假设
-            ## 复查
+            问题
+
+
+            当时的信息与选项
+
+
+            预期与关键假设
+
+
+            复查
+
             """
         case .projectRetro:
             return """
-            ## 背景与最初的问题定义
-            ## 当时的选择与依据
-            ## 偏差、根因与被忽视的变量
-            ## 可迁移的经验
+            背景与最初的问题定义
+
+
+            当时的选择与依据
+
+
+            偏差、根因与被忽视的变量
+
+
+            可迁移的经验
+
             """
         case .readingNote:
             return """
-            ## 关键观点
-            ## 我的理解与质疑
-            ## 可应用之处
+            关键观点
+
+
+            我的理解与质疑
+
+
+            可应用之处
+
             """
         case .thinkingNote, .article, .freeform, .dailyJournal, .principle:
             return ""

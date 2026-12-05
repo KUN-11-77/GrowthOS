@@ -14,6 +14,15 @@ struct SettingsView: View {
     @State private var orphanLinks = 0
     @State private var trashItems: [TrashItem] = []
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
+    @State private var provider = "local"
+    @State private var deepSeekKey = ""
+    @State private var deepSeekModel = "deepseek-chat"
+    @State private var deepSeekBase = "https://api.deepseek.com"
+    @State private var connectionState: String?
+    @State private var testing = false
+    @State private var obsidianVault = ""
+    @State private var obsidianEnabled = false
+    @State private var obsidianFolder = "GrowthOS"
 
     var body: some View {
         ScrollView {
@@ -59,6 +68,13 @@ struct SettingsView: View {
         retention = services.settings.int("backup_retention") ?? 7
         orphanLinks = services.links.orphanCount()
         trashItems = services.trash.items()
+        provider = services.settings.string("ai_provider") ?? "local"
+        deepSeekKey = KeychainStore.get("deepseek-api-key") ?? ""
+        deepSeekModel = services.settings.string("ai_model") ?? "deepseek-chat"
+        deepSeekBase = services.settings.string("ai_base_url") ?? "https://api.deepseek.com"
+        obsidianVault = UserDefaults.standard.string(forKey: "obsidian_vault_path") ?? ""
+        obsidianEnabled = UserDefaults.standard.bool(forKey: "obsidian_enabled")
+        obsidianFolder = UserDefaults.standard.string(forKey: "obsidian_folder") ?? "GrowthOS"
     }
 
     private var dataCard: some View {
@@ -238,8 +254,73 @@ struct SettingsView: View {
                     TagChip(text: aiEnabled ? (aiConsent ? "已启用 · 已授权" : "已启用 · 未授权") : "关闭",
                             color: aiEnabled ? Theme.accent : Theme.secondaryText)
                 }
-                Text("当前实现使用本地规则审阅，不联网、不发送数据。启用外部模型前必须先展示发送字段、供应商与费用估计。")
-                    .font(Theme.small).foregroundStyle(Theme.secondaryText)
+                Text("整理笔记时只发送你确认的笔记正文与书目信息；不发送日记、健康记录或其他笔记。输出先成为建议，确认后才写入。")
+                    .font(Theme.small)
+                    .foregroundStyle(Theme.secondaryText)
+                    .lineSpacing(2)
+
+                Picker("Provider", selection: $provider) {
+                    Text("本地规则").tag("local")
+                    Text("DeepSeek").tag("deepseek")
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 240)
+                .onChange(of: provider) { _, _ in
+                    store.perform { app in try app.settings.set("ai_provider", provider) }
+                }
+
+                if provider == "deepseek" {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            SecureField("DeepSeek API Key（保存在钥匙串）", text: $deepSeekKey)
+                                .textFieldStyle(.roundedBorder)
+                            Button("保存") {
+                                KeychainStore.set(deepSeekKey, for: "deepseek-api-key")
+                                store.perform { app in
+                                    try app.settings.set("ai_model", deepSeekModel)
+                                    try app.settings.set("ai_base_url", deepSeekBase)
+                                }
+                                connectionState = "已保存到钥匙串"
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                        }
+                        HStack(spacing: 8) {
+                            TextField("模型", text: $deepSeekModel).textFieldStyle(.roundedBorder).frame(width: 160)
+                            TextField("Base URL", text: $deepSeekBase).textFieldStyle(.roundedBorder)
+                        }
+                        HStack(spacing: 10) {
+                            Button(testing ? "测试中…" : "测试连接") {
+                                testing = true
+                                connectionState = nil
+                                Task {
+                                    do {
+                                        _ = try await DeepSeekClient(config: DeepSeekConfig(
+                                            apiKey: deepSeekKey, model: deepSeekModel,
+                                            baseURL: URL(string: deepSeekBase) ?? URL(string: "https://api.deepseek.com")!)
+                                        ).ping()
+                                        connectionState = "连接成功"
+                                    } catch {
+                                        connectionState = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+                                    }
+                                    testing = false
+                                }
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                            .disabled(testing || deepSeekKey.isEmpty)
+                            if let connectionState {
+                                Text(connectionState)
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(connectionState == "连接成功" ? Theme.success : Theme.warning)
+                                    .lineLimit(2)
+                            }
+                        }
+                        Text("整理时会在请求前展示发送范围与模型，确认后才发送。")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Theme.tertiaryText)
+                    }
+                }
+
                 HStack(spacing: 8) {
                     if aiEnabled {
                         Button("关闭 AI") {
@@ -258,10 +339,10 @@ struct SettingsView: View {
                             .buttonStyle(SecondaryButtonStyle())
                         }
                     } else {
-                        Button("启用本地规则审阅") {
+                        Button("启用 AI") {
                             store.perform { app in
                                 try app.settings.setBool("ai_enabled", true)
-                                try app.ai.grantConsent(purpose: "写作/复盘审阅", scope: ["note": ["selected"]])
+                                try app.ai.grantConsent(purpose: "笔记整理/写作审阅", scope: ["note": ["selected"]])
                             }
                             refresh()
                         }
@@ -272,9 +353,79 @@ struct SettingsView: View {
                         Text("\(suggestions.count) 条建议记录").font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                     }
                 }
-                Text("关闭 AI 后核心功能仍完整可用；AI 输出永远是 Suggestion，只有 Accept 才进入业务记录，且不修改原文。")
-                    .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
             }
+        }
+    }
+
+    private var obsidianCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Obsidian 同步").font(Theme.section)
+                    Spacer()
+                    TagChip(text: obsidianEnabled ? "单向导出" : "未启用", color: obsidianEnabled ? Theme.accent : Theme.secondaryText)
+                }
+                Text("数据库仍是事实源。导出为 Markdown 到 Vault 的子目录；Obsidian 中的修改不会回写 GrowthOS。")
+                    .font(Theme.small)
+                    .foregroundStyle(Theme.secondaryText)
+                HStack(spacing: 8) {
+                    Text(obsidianVault.isEmpty ? "尚未选择 Vault" : obsidianVault)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineLimit(1)
+                    Spacer()
+                    Button("选择 Vault…") { chooseVault() }
+                        .buttonStyle(SecondaryButtonStyle())
+                    if !obsidianVault.isEmpty {
+                        Button("清除") {
+                            UserDefaults.standard.removeObject(forKey: "obsidian_vault_path")
+                            obsidianVault = ""
+                            obsidianEnabled = false
+                            UserDefaults.standard.set(false, forKey: "obsidian_enabled")
+                        }
+                        .buttonStyle(.plain)
+                        .font(Theme.tiny)
+                        .foregroundStyle(Theme.tertiaryText)
+                    }
+                }
+                HStack(spacing: 10) {
+                    TextField("子目录", text: $obsidianFolder)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 160)
+                        .onSubmit(saveObsidian)
+                    Toggle("保存后自动导出", isOn: $obsidianEnabled)
+                        .onChange(of: obsidianEnabled) { _, _ in saveObsidian() }
+                    Button("保存设置", action: saveObsidian)
+                        .buttonStyle(SecondaryButtonStyle())
+                    Button("同步全部笔记") {
+                        saveObsidian()
+                        store.syncAllToObsidian()
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+                Text("阅读笔记会带上书名、作者、ISBN 与 growthos_id；可按需在 Obsidian 中继续加工。")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.tertiaryText)
+            }
+        }
+    }
+
+    private func saveObsidian() {
+        UserDefaults.standard.set(obsidianVault, forKey: "obsidian_vault_path")
+        UserDefaults.standard.set(obsidianEnabled, forKey: "obsidian_enabled")
+        UserDefaults.standard.set(obsidianFolder, forKey: "obsidian_folder")
+    }
+
+    private func chooseVault() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "选择 Obsidian Vault"
+        if panel.runModal() == .OK, let url = panel.url {
+            obsidianVault = url.path
+            obsidianEnabled = true
+            saveObsidian()
         }
     }
 

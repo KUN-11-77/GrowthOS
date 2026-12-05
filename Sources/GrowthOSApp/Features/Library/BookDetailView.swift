@@ -110,7 +110,7 @@ struct BookDetailView: View {
                 HStack(spacing: 8) {
                     TagChip(text: book.status.label, color: book.status == .finished ? Theme.success : Theme.accent)
                     if let year = book.publishYear { TagChip(text: "\(year)") }
-                    if !book.language.isEmpty { TagChip(text: book.language.uppercased()) }
+                    if !book.language.isEmpty { TagChip(text: book.language == "zh" ? "中文" : "English") }
                     if let isbn = book.isbn13 { TagChip(text: ISBN.format(isbn)) }
                 }
 

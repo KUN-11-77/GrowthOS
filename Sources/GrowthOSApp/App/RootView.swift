@@ -18,6 +18,7 @@ struct RootView: View {
                         DetailRouter()
                             .frame(minWidth: 620, maxWidth: .infinity, maxHeight: .infinity)
                             .background(Theme.canvas)
+                            .animation(.easeInOut(duration: 0.18), value: store.route)
                     }
                     .navigationSplitViewStyle(.balanced)
                     .inspector(isPresented: $store.inspectorVisible) {
@@ -57,7 +58,7 @@ struct RootView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: store.toast)
+        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: store.toast)
         .alert("操作未完成", isPresented: Binding(
             get: { store.errorMessage != nil },
             set: { if !$0 { store.errorMessage = nil } }
@@ -111,6 +112,8 @@ struct DetailRouter: View {
             case .settings: SettingsView()
             }
         }
+        .id(store.route)
+        .transition(.opacity)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -141,6 +144,7 @@ struct DetailRouter: View {
 struct SidebarView: View {
     @EnvironmentObject var store: AppStore
     @State private var hovered: AppRoute?
+    @Namespace private var selectionNamespace
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -182,14 +186,16 @@ struct SidebarView: View {
             .buttonStyle(.plain)
         }
         .background(Theme.canvas)
+        .animation(.spring(response: 0.32, dampingFraction: 0.88), value: store.route)
     }
 
     private var brand: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 11) {
             Image(nsImage: NSApplication.shared.applicationIconImage)
                 .resizable()
-                .frame(width: 24, height: 24)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .frame(width: 34, height: 34)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.separator.opacity(0.6), lineWidth: 0.5))
             VStack(alignment: .leading, spacing: 1) {
                 Text("GrowthOS")
                     .font(.system(size: 15, weight: .medium, design: .serif))
@@ -201,7 +207,7 @@ struct SidebarView: View {
             }
         }
         .padding(.horizontal, 18)
-        .padding(.top, 16)
+        .padding(.top, 18)
         .padding(.bottom, 22)
     }
 
@@ -218,7 +224,7 @@ struct SidebarView: View {
     private func nav(_ route: AppRoute) -> some View {
         let selected = store.route == route
         return Button {
-            store.route = route
+            store.open(route)
         } label: {
             HStack(spacing: 9) {
                 Image(systemName: route.symbol)
@@ -237,11 +243,19 @@ struct SidebarView: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 9)
-            .background(selected ? Theme.selection.opacity(0.55) : (hovered == route ? Theme.selection.opacity(0.25) : Color.clear),
-                        in: RoundedRectangle(cornerRadius: 3))
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Theme.selection.opacity(0.55))
+                        .matchedGeometryEffect(id: "sidebar-selection", in: selectionNamespace)
+                } else if hovered == route {
+                    RoundedRectangle(cornerRadius: 3).fill(Theme.selection.opacity(0.22))
+                }
+            }
             .overlay(alignment: .leading) {
                 if selected {
                     Rectangle().fill(Theme.accent).frame(width: 1.5).padding(.vertical, 3)
+                        .transition(.opacity)
                 }
             }
             .contentShape(Rectangle())

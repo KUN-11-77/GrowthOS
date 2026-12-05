@@ -64,7 +64,7 @@ public final class LibraryService {
             sql += " AND b.status = ?"
             params.append(.text(status.rawValue))
         }
-        sql += " ORDER BY b.updated_at DESC;"
+        sql += collectionID != nil ? " ORDER BY ci.position, b.updated_at DESC;" : " ORDER BY b.updated_at DESC;"
         let rows = (try? pool.read { db in try db.query(sql, params) }) ?? []
         var result: [Book] = []
         for row in rows {
@@ -414,6 +414,28 @@ public final class LibraryService {
                        [.text(id), .int(now), .int(now), .text(trimmed), .text(kind), .int(order)])
         }
         return collections().first { $0.id == id }!
+    }
+
+    @discardableResult
+    public func createCuratedCollection(name: String, curator: String, sourceNote: String,
+                                        description: String, isbns: [String]) throws -> String {
+        let id = UUIDv7.generate()
+        let now = DateUtils.nowMillis()
+        try pool.write { db in
+            let order = try db.scalarInt("SELECT COALESCE(MAX(sort_order), -1) + 1 AS v FROM collections;")
+            try db.run("""
+            INSERT INTO collections(id, created_at, updated_at, name, kind, sort_order, curator, source_note, description, verification_state, is_curated)
+            VALUES (?,?,?,?, 'curated', ?,?,?,?, 'unverified', 1);
+            """,
+            [.text(id), .int(now), .int(now), .text(name), .int(order), .text(curator), .text(sourceNote), .text(description)])
+            for (index, isbn) in isbns.enumerated() {
+                guard let row = try db.query("SELECT id FROM books WHERE isbn13 = ? AND deleted_at IS NULL LIMIT 1;", [.text(isbn)]).first,
+                      let bookID = row.text("id") else { continue }
+                try db.run("INSERT OR IGNORE INTO collection_items(collection_id, book_id, position) VALUES (?,?,?);",
+                           [.text(id), .text(bookID), .int(Int64(index))])
+            }
+        }
+        return id
     }
 
     public func addToCollection(bookID: String, collectionID: String) throws {

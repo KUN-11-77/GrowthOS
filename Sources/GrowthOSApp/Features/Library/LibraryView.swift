@@ -3,9 +3,9 @@ import GrowthOSCore
 
 enum LibraryTab: String, CaseIterable {
     case shelf = "书架"
-    case discover = "发现"
-    case sources = "来源"
+    case lists = "书单"
     case journal = "阅读记录"
+    case sources = "来源"
 }
 
 enum BookViewMode: String, CaseIterable {
@@ -14,8 +14,10 @@ enum BookViewMode: String, CaseIterable {
 
 struct LibraryView: View {
     @EnvironmentObject var store: AppStore
-    @State private var tab: LibraryTab = .shelf
+    @State private var tab: LibraryTab = CommandLine.arguments.contains("-libraryLists") ? .lists : .shelf
+    @State private var selectedListID: String?
     @State private var statusFilter: BookStatus?
+    @State private var languageFilter: String?
     @State private var collectionID: String?
     @State private var viewMode: BookViewMode = .grid
     @State private var query = ""
@@ -30,13 +32,16 @@ struct LibraryView: View {
             Group {
                 switch tab {
                 case .shelf: shelf
-                case .discover: discover
+                case .lists: curated
                 case .sources: sources
                 case .journal: journal
                 }
             }
+            .id(tab)
+            .transition(.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .animation(.easeInOut(duration: 0.18), value: tab)
         .background(Theme.canvas)
         .navigationTitle("Library")
         .sheet(isPresented: $showAddSource) {
@@ -61,6 +66,7 @@ struct LibraryView: View {
                     Button {
                         tab = item
                         if item != .shelf { store.selectedBookID = nil }
+                        if item != .lists { selectedListID = nil }
                     } label: {
                         VStack(spacing: 5) {
                             Text(item.rawValue)
@@ -103,6 +109,17 @@ struct LibraryView: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
 
+                Menu {
+                    Button("全部语言") { languageFilter = nil }
+                    Button("中文") { languageFilter = "zh" }
+                    Button("English") { languageFilter = "en" }
+                } label: {
+                    Text(languageFilter == "zh" ? "中文" : (languageFilter == "en" ? "English" : "全部语言"))
+                        .font(Theme.small)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+
                 Picker("", selection: $viewMode) {
                     Image(systemName: "square.grid.2x2").tag(BookViewMode.grid)
                     Image(systemName: "list.bullet").tag(BookViewMode.list)
@@ -132,6 +149,7 @@ struct LibraryView: View {
     private var filteredBooks: [Book] {
         var list = store.books
         if let statusFilter { list = list.filter { $0.status == statusFilter } }
+        if let languageFilter { list = list.filter { $0.language == languageFilter } }
         if let collectionID {
             let ids = Set(collectionBookIDs(collectionID))
             list = list.filter { ids.contains($0.id) }
@@ -160,7 +178,7 @@ struct LibraryView: View {
                     collectionBar
                     if filteredBooks.isEmpty {
                         EmptyStateView(title: store.books.isEmpty ? "书架还是空的" : "没有符合条件的书",
-                                       message: store.books.isEmpty ? "从蓝图种子书单开始，或添加你真正想读的第一本书。" : "调整状态筛选或清除搜索条件。",
+                                       message: store.books.isEmpty ? "从种子书单开始，或手动添加一本书。" : "调整状态筛选或清除搜索条件。",
                                        actionTitle: store.books.isEmpty ? "添加第一本书" : "清除筛选",
                                        action: {
                             if store.books.isEmpty { store.sheet = .newBook } else { statusFilter = nil; collectionID = nil; query = "" }
@@ -176,6 +194,7 @@ struct LibraryView: View {
                             }
                             .padding(Theme.Spacing.lg)
                         }
+                        .defaultScrollAnchor(.top)
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 2) {
@@ -187,6 +206,7 @@ struct LibraryView: View {
                             }
                             .padding(Theme.Spacing.md)
                         }
+                        .defaultScrollAnchor(.top)
                     }
                 }
             }
@@ -197,7 +217,7 @@ struct LibraryView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 chip("全部", active: collectionID == nil) { collectionID = nil }
-                ForEach(store.collections) { collection in
+                ForEach(store.collections.filter { !$0.isCurated }) { collection in
                     chip("\(collection.name) · \(collection.bookCount)", active: collectionID == collection.id) {
                         collectionID = collection.id
                     }
@@ -238,34 +258,148 @@ struct LibraryView: View {
         Button("删除（可恢复）") { store.perform({ app in try app.library.softDelete(book.id) }, toast: "已删除，可恢复") }
     }
 
-    // MARK: Discover
+    // MARK: Curated lists
 
-    private var discover: some View {
-        ScrollView {
+    private var curated: some View {
+        Group {
+            if let list = store.collections.first(where: { $0.id == selectedListID && $0.isCurated }) {
+                curatedDetail(list)
+            } else {
+                curatedOverview
+            }
+        }
+    }
+
+    private var curatedOverview: some View {
+        let lists = store.collections.filter(\.isCurated)
+        return ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                Card {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("发现不是自动收藏").font(Theme.section)
-                        Text("候选先进入 Discovery Inbox，由你确认后才进入书架。缺少已核验来源证据的条目不会发布为推荐。")
-                            .font(Theme.small)
-                            .foregroundStyle(Theme.secondaryText)
-                        HStack(spacing: 14) {
-                            Label("能力目标 25%", systemImage: "target")
-                            Label("来源证据 25%", systemImage: "checkmark.seal")
-                            Label("当前主题 20%", systemImage: "bookmark")
-                            Label("深度 15% · 难度 10% · 新鲜度 5%", systemImage: "slider.horizontal.3")
+                VStack(alignment: .leading, spacing: 5) {
+                    Kicker(text: "精选书单")
+                    Text("不同领域的精英阅读清单")
+                        .font(.system(size: 26, weight: .regular, design: .serif))
+                    Text("按人物与领域整理。每份书单标明策展人、来源与核验状态；推荐语境待逐条核验，不把「名人推荐」当作既定事实。")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineSpacing(3)
+                }
+                if lists.isEmpty {
+                    Text("书单将在数据库升级后生成。")
+                        .font(Theme.small).foregroundStyle(Theme.tertiaryText)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
+                        ForEach(lists) { list in
+                            Button {
+                                selectedListID = list.id
+                            } label: {
+                                Card {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        HStack(alignment: .top, spacing: 10) {
+                                            CuratorAvatarStack(curators: list.curator, size: 34)
+                                            Text(list.name)
+                                                .font(.system(size: 16, weight: .regular, design: .serif))
+                                                .lineLimit(2)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                            Spacer(minLength: 4)
+                                            Text("\(list.bookCount) 本")
+                                                .font(.system(size: 10, design: .monospaced))
+                                                .foregroundStyle(Theme.tertiaryText)
+                                        }
+                                        Text(list.description)
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(Theme.secondaryText)
+                                            .lineSpacing(2)
+                                            .lineLimit(3)
+                                        HStack(spacing: 8) {
+                                            TagChip(text: "待逐条核验", color: Theme.warning)
+                                            Spacer()
+                                        }
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .font(Theme.tiny)
-                        .foregroundStyle(Theme.tertiaryText)
+                    }
+                }
+            }
+            .padding(Theme.Spacing.lg)
+            .frame(maxWidth: 1000)
+            .frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.top)
+    }
+
+    private func curatedDetail(_ list: BookCollection) -> some View {
+        let books = store.services?.library.books(collectionID: list.id) ?? []
+        let numbered = list.name.contains("3 个月")
+        return ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                Button {
+                    selectedListID = nil
+                } label: {
+                    Label("全部书单", systemImage: "chevron.left").font(Theme.small)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.secondaryText)
+
+                HStack(alignment: .top, spacing: 14) {
+                    CuratorAvatarStack(curators: list.curator, size: 54)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Kicker(text: "精选书单")
+                        Text(list.name).font(.system(size: 28, weight: .regular, design: .serif))
+                        Text(list.description)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.secondaryText)
+                            .lineSpacing(3)
+                        HStack(spacing: 10) {
+                            Text("策展人：\(list.curator)").font(.system(size: 11))
+                            TagChip(text: "待逐条核验", color: Theme.warning)
+                            Text(list.sourceNote).font(.system(size: 10.5)).foregroundStyle(Theme.tertiaryText)
+                        }
+                        .foregroundStyle(Theme.secondaryText)
                     }
                 }
 
-                if candidates.isEmpty {
-                    EmptyStateView(title: "还没有待审核候选",
-                                   message: "先在「来源」中加入你信任的人物或站点。抓取与 AI 抽取是 Phase 2 能力，当前版本不会伪造推荐。",
-                                   actionTitle: "查看来源") { tab = .sources }
-                        .frame(height: 260)
-                } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 154, maximum: 196), spacing: 20)], spacing: 24) {
+                    ForEach(Array(books.enumerated()), id: \.element.id) { index, book in
+                        ZStack(alignment: .topLeading) {
+                            BookGridCard(book: book)
+                            if numbered {
+                                Text(String(format: "%02d", index + 1))
+                                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(Theme.primaryText)
+                                    .frame(width: 22, height: 22)
+                                    .background(Theme.canvas.opacity(0.92), in: Circle())
+                                    .overlay(Circle().stroke(Theme.separator, lineWidth: 0.5))
+                                    .padding(6)
+                            }
+                        }
+                        .onTapGesture {
+                            tab = .shelf
+                            store.selectedBookID = book.id
+                        }
+                    }
+                }
+            }
+            .padding(Theme.Spacing.lg)
+            .frame(maxWidth: 1000)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    // MARK: Sources
+
+    private var sources: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Kicker(text: "来源库")
+                    Text("人物、站点与节目。推荐与观点最终都要能回到原始出处；未核验线索不会进入公开推荐。")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineSpacing(2)
+                }
+                if !candidates.isEmpty {
                     SectionTitle(text: "待审核候选", trailing: "\(candidates.count) 项")
                     ForEach(candidates) { candidate in
                         CandidateRow(candidate: candidate) {
@@ -276,18 +410,11 @@ struct LibraryView: View {
                             loadAuxiliary()
                         }
                     }
+                } else {
+                    Text("目前没有外部候选。候选来自后续的来源抓取，需要你确认后才会进入书架。")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Theme.tertiaryText)
                 }
-            }
-            .padding(Theme.Spacing.lg)
-            .frame(maxWidth: 980)
-        }
-    }
-
-    // MARK: Sources
-
-    private var sources: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 HStack {
                     SectionTitle(text: "信息来源")
                     Spacer()
@@ -338,6 +465,12 @@ struct LibraryView: View {
         let dates = grouped.keys.sorted(by: >)
         return ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Kicker(text: "阅读日志")
+                    Text("每次实际阅读的时间、进度与理解。计划阅读不算；同一本书可有多条记录。")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.secondaryText)
+                }
                 if dates.isEmpty {
                     EmptyStateView(title: "还没有阅读记录", message: "打开一本在读的书，记录一次实际阅读时间与理解。",
                                    actionTitle: "去书架") { tab = .shelf }
@@ -380,6 +513,7 @@ struct LibraryView: View {
 struct BookGridCard: View {
     @EnvironmentObject var store: AppStore
     let book: Book
+    @State private var hovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -394,7 +528,7 @@ struct BookGridCard: View {
                 .foregroundStyle(Theme.secondaryText)
                 .lineLimit(1)
             HStack(spacing: 6) {
-                Text(book.status.label)
+                Text("\(book.status.label) · \(book.language == "zh" ? "中文" : "English")")
                     .font(.system(size: 10))
                     .foregroundStyle(book.status == .finished ? Theme.success : Theme.tertiaryText)
                 if book.status == .reading || book.status == .paused {
@@ -407,6 +541,10 @@ struct BookGridCard: View {
             }
         }
         .contentShape(Rectangle())
+        .scaleEffect(hovered ? 1.012 : 1)
+        .shadow(color: .black.opacity(hovered ? 0.07 : 0), radius: hovered ? 7 : 0, y: 2)
+        .animation(.easeOut(duration: 0.18), value: hovered)
+        .onHover { hovering in hovered = hovering }
     }
 }
 

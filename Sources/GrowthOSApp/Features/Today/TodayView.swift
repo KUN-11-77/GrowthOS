@@ -24,6 +24,7 @@ struct TodayView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
 
                             VStack(alignment: .leading, spacing: 34) {
+                                quoteSection
                                 readingSection
                                 healthSection
                                 reflectionSection
@@ -36,6 +37,7 @@ struct TodayView: View {
                             focusSection
                             timelineSection
                             completedSection
+                            quoteSection
                             readingSection
                             healthSection
                             reflectionSection
@@ -63,7 +65,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 7) {
-                        Kicker(text: "TODAY · \(TimeZone.current.identifier)")
+                        Kicker(text: "今天 · \(TimeZone.current.identifier)")
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text(DateUtils.format(now, format: "M月d日"))
                                 .font(.system(size: 44, weight: .regular, design: .serif))
@@ -108,7 +110,7 @@ struct TodayView: View {
     private var focusSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Kicker(text: "FOCUS · 今日重点")
+                Kicker(text: "今日重点")
                 Spacer()
                 Text("\(store.focusItems.count) / 3")
                     .font(.system(size: 10, design: .monospaced))
@@ -117,10 +119,10 @@ struct TodayView: View {
 
             if store.focusItems.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("今天，什么值得被完成？")
+                    Text("选择今天的三件事")
                         .font(.system(size: 23, weight: .regular, design: .serif))
                         .foregroundStyle(Theme.primaryText)
-                    Text("最多三件。按重要程度排列，而不是按紧急程度。")
+                    Text("最多三件，按重要程度排序。")
                         .font(Theme.small)
                         .foregroundStyle(Theme.secondaryText)
                     focusMenu
@@ -240,7 +242,7 @@ struct TodayView: View {
     private var timelineSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Kicker(text: "SCHEDULE")
+                Kicker(text: "今日安排")
                 Text("\(store.todayEvents.count) 日程 · \(store.todayBlocks.count) 时间块")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiaryText)
@@ -362,10 +364,61 @@ struct TodayView: View {
 
     // MARK: - Right rail
 
+    private var quoteSection: some View {
+        let quote = store.todayQuote
+        return VStack(alignment: .leading, spacing: 10) {
+            Kicker(text: "今日一句")
+            VStack(alignment: .leading, spacing: 7) {
+                Text(quote.text)
+                    .font(.system(size: 16, weight: .regular, design: .serif))
+                    .foregroundStyle(Theme.primaryText)
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let original = quote.original {
+                    Text(original)
+                        .font(.system(size: 11.5, design: .serif))
+                        .italic()
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineSpacing(2)
+                        .lineLimit(3)
+                }
+            }
+            .id(quote.id)
+            .transition(.opacity.combined(with: .offset(y: -4)))
+            .animation(.easeInOut(duration: 0.24), value: store.quoteOffset)
+            HStack(spacing: 4) {
+                Text("— \(quote.author) · \(quote.role)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.secondaryText)
+                Spacer()
+                Button("换一句") {
+                    store.quoteOffset += 1
+                }
+                .font(.system(size: 10.5))
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.accent)
+                Button {
+                    store.perform({ app in
+                        _ = try app.inbox.capture("\(quote.text)\n— \(quote.author)（\(quote.source)）", kind: "text")
+                    }, toast: "已收藏到 Inbox")
+                } label: {
+                    Image(systemName: "tray.and.arrow.down")
+                        .font(.system(size: 10))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.accent)
+                .help("收藏到 Inbox")
+            }
+            Text(quote.source)
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.tertiaryText)
+        }
+    }
+
     private var readingSection: some View {
         let reading = store.books.filter { $0.status == .reading }.prefix(2)
         return VStack(alignment: .leading, spacing: 12) {
-            Kicker(text: "READING · 正在读")
+            Kicker(text: "正在读")
             if reading.isEmpty {
                 Text("还没有标记为在读的书。")
                     .font(Theme.small)
@@ -416,7 +469,7 @@ struct TodayView: View {
 
     private var healthSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Kicker(text: "BODY · 身体")
+            Kicker(text: "身体")
             if let sleep = store.latestSleep {
                 HStack(alignment: .firstTextBaseline, spacing: 26) {
                     stat(String(format: "%.1f", sleep.hours), "最近睡眠 / 小时")
@@ -458,12 +511,9 @@ struct TodayView: View {
 
     private var reflectionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Kicker(text: "REFLECT · 今日复盘")
-            if let reflection = store.todayReflection, !reflection.bodyMD.isEmpty {
-                Text(reflection.bodyMD
-                    .replacingOccurrences(of: "##", with: "")
-                    .replacingOccurrences(of: "#", with: "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines))
+            Kicker(text: "今日复盘")
+            if let reflection = store.todayReflection, !reflectionPreview(reflection).isEmpty {
+                Text(reflectionPreview(reflection))
                     .font(.system(size: 14.5, design: .serif))
                     .lineSpacing(5)
                     .foregroundStyle(Theme.primaryText)
@@ -473,11 +523,14 @@ struct TodayView: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
             } else {
-                Text("今天有什么值得留下？\n什么阻碍了你？\n明天做哪一个调整？")
-                    .font(.system(size: 19, weight: .regular, design: .serif))
-                    .lineSpacing(6)
+                Text("今天的复盘")
+                    .font(.system(size: 21, weight: .regular, design: .serif))
                     .foregroundStyle(Theme.primaryText)
-                Button("开始 3 分钟复盘") { openDailyReflection() }
+                Text("记录完成、阻碍和明天的一个调整。")
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(Theme.secondaryText)
+                    .lineSpacing(4)
+                Button("写今日复盘") { openDailyReflection() }
                     .font(Theme.small)
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
@@ -486,6 +539,18 @@ struct TodayView: View {
                     }
             }
         }
+    }
+
+    private func reflectionPreview(_ note: Note) -> String {
+        note.bodyMD
+            .components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { line in
+                !line.isEmpty && line != "-" && !line.hasPrefix("## ") &&
+                !["今天值得保留的", "主要阻碍", "明天的一个调整"].contains(line)
+            }
+            .prefix(6)
+            .joined(separator: "\n")
     }
 
     private func openDailyReflection() {
@@ -513,8 +578,11 @@ struct EditorialCheckbox: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(Theme.success)
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
                 }
             }
+            .scaleEffect(isDone ? 1.02 : 1)
+            .animation(.spring(response: 0.26, dampingFraction: 0.7), value: isDone)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -553,6 +621,7 @@ struct DayTimeline: View {
     let dayStart: Date
     var onSelect: (TodayView.DayEntry) -> Void
     @State private var positioned = false
+    @State private var pulse = false
 
     private let hourHeight: CGFloat = 40
     private let startHour = 0
@@ -572,6 +641,9 @@ struct DayTimeline: View {
                 .padding(.leading, 46)
             }
             .onAppear {
+                if !pulse {
+                    withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { pulse = true }
+                }
                 guard !positioned else { return }
                 positioned = true
                 let hour = Calendar.current.component(.hour, from: Date())
@@ -607,7 +679,10 @@ struct DayTimeline: View {
             let minutes = context.date.timeIntervalSince(dayStart) / 60
             if minutes >= 0 && minutes < Double((endHour - startHour) * 60) {
                 HStack(spacing: 3) {
-                    Circle().fill(Theme.error).frame(width: 4, height: 4)
+                    Circle().fill(Theme.error)
+                        .frame(width: 4, height: 4)
+                        .scaleEffect(pulse ? 1.5 : 0.85)
+                        .opacity(pulse ? 0.55 : 1)
                     Rectangle().fill(Theme.error.opacity(0.65)).frame(height: 1)
                 }
                 .padding(.leading, 38)

@@ -26,6 +26,8 @@ struct TaskCheckbox: View {
             Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 15))
                 .foregroundStyle(isDone ? Theme.success : Theme.secondaryText)
+                .scaleEffect(isDone ? 1.06 : 1)
+                .animation(.spring(response: 0.26, dampingFraction: 0.7), value: isDone)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

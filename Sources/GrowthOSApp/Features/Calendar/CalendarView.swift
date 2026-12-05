@@ -127,7 +127,7 @@ struct CalendarView: View {
             selectedDay = cal.date(byAdding: .day, value: direction, to: selectedDay) ?? selectedDay
             anchor = selectedDay
         case .week:
-            anchor = cal.date(byAdding: .weekOfYear, value: direction, to: anchor) ?? anchor
+            anchor = cal.date(byAdding: .day, value: direction * 7, to: anchor) ?? anchor
         case .month:
             anchor = cal.date(byAdding: .month, value: direction, to: anchor) ?? anchor
         case .agenda:
@@ -135,9 +135,10 @@ struct CalendarView: View {
         }
     }
 
+    /// 周视图采用「从今天开始的滚动七天」，第一列始终是当前锚点日（默认今天）。
     private var daysOfWeek: [Date] {
-        let interval = DateUtils.weekInterval(containing: anchor, zone: .current)
-        return (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: interval.start) }
+        let start = Calendar.current.startOfDay(for: anchor)
+        return (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: start) }
     }
 
     // MARK: - Loading
@@ -147,7 +148,8 @@ struct CalendarView: View {
         case .day:
             return DateUtils.dayInterval(LocalDate(date: selectedDay, zone: .current), zone: .current)
         case .week:
-            return DateUtils.weekInterval(containing: anchor, zone: .current)
+            let start = Calendar.current.startOfDay(for: anchor)
+            return (start, Calendar.current.date(byAdding: .day, value: 7, to: start) ?? start.addingTimeInterval(7 * 86400))
         case .month:
             let month = DateUtils.monthInterval(containing: anchor, zone: .current)
             let gridStart = DateUtils.weekInterval(containing: month.start, zone: .current).start

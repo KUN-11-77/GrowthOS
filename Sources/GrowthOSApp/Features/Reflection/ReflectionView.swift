@@ -110,6 +110,7 @@ struct NotesWorkspace: View {
     @State private var aiSuggestion: AISuggestionRecord?
     @State private var aiError: String?
     @State private var aiBusy = false
+    @State private var showOrganize = false
 
     private var filteredNotes: [Note] {
         store.notes.filter { filter.matches($0.kind) }.filter {
@@ -118,6 +119,7 @@ struct NotesWorkspace: View {
     }
 
     private var currentNote: Note? { selectedID.flatMap { store.note(id: $0) } }
+    private var linkedBook: Book? { currentNote.flatMap { store.linkedBook(for: $0) } }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -150,6 +152,15 @@ struct NotesWorkspace: View {
             }
         }
         .onDisappear { saveNow() }
+        .sheet(isPresented: $showOrganize) {
+            if let note = currentNote {
+                OrganizeNoteSheet(noteID: note.id, noteTitle: titleDraft, text: draft,
+                                  bookTitle: linkedBook?.title, author: linkedBook?.authorLine) { newBody in
+                    applyOrganized(newBody)
+                }
+                .environmentObject(store)
+            }
+        }
         .sheet(isPresented: $showVersions) {
             VersionsSheet(noteID: selectedID ?? "", versions: versions) { versionID in
                 store.perform({ app in try app.reflection.restoreVersion(noteID: selectedID ?? "", versionID: versionID) }, toast: "已恢复为新版本")
@@ -321,6 +332,14 @@ struct NotesWorkspace: View {
             .help(preview ? "编辑 Markdown" : "预览")
 
             Button {
+                showOrganize = true
+            } label: {
+                Image(systemName: "wand.and.stars")
+            }
+            .buttonStyle(.plain)
+            .help("AI 整理为 Markdown（DeepSeek）")
+
+            Button {
                 saveNow()
                 versions = store.services?.reflection.versions(noteID: selectedID ?? "") ?? []
                 showVersions = true
@@ -355,6 +374,11 @@ struct NotesWorkspace: View {
                 Button("设为草稿") { publish(false) }
                 Divider()
                 Button("保存快照") { store.perform { app in if let id = selectedID { _ = try app.reflection.snapshot(noteID: id, reason: "manual") } } }
+                Button("同步到 Obsidian") {
+                    guard let id = selectedID else { return }
+                    store.syncNoteToObsidian(id, silent: false)
+                    store.showToast(store.obsidianEnabled ? "已同步到 Obsidian" : "请先在设置中选择 Obsidian Vault")
+                }
                 Button("删除（可恢复）") {
                     if let id = selectedID {
                         store.perform({ app in try app.reflection.softDelete(id) }, toast: "已删除，可恢复")
@@ -452,10 +476,28 @@ struct NotesWorkspace: View {
             loadedTitle = newTitle
             saveState = .saved(Date())
             store.refresh()
+            store.syncNoteToObsidian(id, silent: true)
         } catch DomainError.conflict {
             saveState = .conflict
         } catch {
             saveState = .failed((error as? LocalizedError)?.errorDescription ?? "\(error)")
+        }
+    }
+
+    private func applyOrganized(_ newBody: String) {
+        guard let id = selectedID else { return }
+        do {
+            _ = try store.s.reflection.snapshot(noteID: id, reason: "beforeAIOrganize")
+            let newVersion = try store.s.reflection.saveDraft(noteID: id, expectedVersion: version, body: newBody, title: titleDraft)
+            version = newVersion
+            draft = newBody
+            loadedBody = newBody
+            saveState = .saved(Date())
+            store.refresh()
+            store.syncNoteToObsidian(id, silent: false)
+            store.showToast("已应用整理稿，原版本已快照")
+        } catch {
+            store.report(error)
         }
     }
 

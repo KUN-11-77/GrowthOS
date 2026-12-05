@@ -207,3 +207,115 @@ public final class InsightsService {
         return facts
     }
 }
+
+
+extension InsightsService {
+    /// 复利账本：近 N 个月的累计阅读、写作、训练与活动。
+    /// 只统计实际记录；缺失月份保留为 0，不做趋势推断。
+    public func accumulation(monthsBack: Int = 12, endingAt date: Date = Date(), zone: TimeZone = .current) -> AccumulationReport {
+        let monthsBack = max(2, monthsBack)
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = zone
+        let currentMonthStart = DateUtils.monthInterval(containing: date, zone: zone).start
+        let start = cal.date(byAdding: .month, value: -(monthsBack - 1), to: currentMonthStart)!
+        let end = DateUtils.monthInterval(containing: date, zone: zone).end
+        let startMillis = DateUtils.millis(start)
+        let endMillis = DateUtils.millis(end)
+
+        let sessions = (try? pool.read { db in
+            try db.query("SELECT started_at, ended_at FROM reading_sessions WHERE deleted_at IS NULL AND started_at < ? AND ended_at > ?;",
+                         [.int(endMillis), .int(startMillis)]).map { (start: $0.intOr("started_at"), end: $0.intOr("ended_at")) }
+        }) ?? []
+        let notes = (try? pool.read { db in
+            try db.query("SELECT kind, status, created_at FROM notes WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ?;",
+                         [.int(startMillis), .int(endMillis)]).map { (kind: $0.text("kind") ?? "", status: $0.text("status") ?? "draft", created: $0.intOr("created_at")) }
+        }) ?? []
+        let workouts = (try? pool.read { db in
+            try db.query("SELECT local_date FROM workouts WHERE deleted_at IS NULL AND local_date >= ? AND local_date <= ?;",
+                         [.text(DateUtils.localDateString(start, zone: zone)), .text(DateUtils.localDateString(end.addingTimeInterval(-1), zone: zone))]).compactMap { $0.text("local_date") }
+        }) ?? []
+        let activities = (try? pool.read { db in
+            try db.query("SELECT started_at, ended_at FROM activities WHERE deleted_at IS NULL AND ended_at IS NOT NULL AND started_at < ? AND ended_at > ?;",
+                         [.int(endMillis), .int(startMillis)]).map { (start: $0.intOr("started_at"), end: $0.intOr("ended_at")) }
+        }) ?? []
+        let sleep = (try? pool.read { db in
+            try db.query("SELECT wake_at FROM sleep_records WHERE deleted_at IS NULL AND wake_at >= ? AND wake_at < ?;",
+                         [.int(startMillis), .int(endMillis)]).map { $0.intOr("wake_at") }
+        }) ?? []
+
+        func key(for millis: Int64) -> String {
+            String(DateUtils.localDateString(DateUtils.date(millis: millis), zone: zone).prefix(7))
+        }
+        func key(for date: Date) -> String {
+            String(DateUtils.localDateString(date, zone: zone).prefix(7))
+        }
+
+        var readingByMonth: [String: Int] = [:]
+        for session in sessions {
+            let overlap = max(0, min(session.end, endMillis) - max(session.start, startMillis))
+            readingByMonth[key(for: session.start), default: 0] += Int(overlap / 60000)
+        }
+        var writingByMonth: [String: Int] = [:]
+        var publishedByMonth: [String: Int] = [:]
+        for note in notes where ["article", "thinkingNote", "readingNote"].contains(note.kind) {
+            writingByMonth[key(for: note.created), default: 0] += 1
+            if note.status == "published" { publishedByMonth[key(for: note.created), default: 0] += 1 }
+        }
+        var workoutByMonth: [String: Set<String>] = [:]
+        for day in workouts { workoutByMonth[String(day.prefix(7)), default: []].insert(day) }
+        var activityByMonth: [String: Int] = [:]
+        for activity in activities {
+            let overlap = max(0, min(activity.end, endMillis) - max(activity.start, startMillis))
+            activityByMonth[key(for: activity.start), default: 0] += Int(overlap / 60000)
+        }
+        var sleepByMonth: [String: Set<String>] = [:]
+        for wake in sleep { sleepByMonth[key(for: wake), default: []].insert(DateUtils.localDateString(DateUtils.date(millis: wake), zone: zone)) }
+
+        var monthList: [AccumulationMonth] = []
+        var cumulative = 0.0
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_Hans_CN")
+        formatter.timeZone = zone
+        formatter.dateFormat = "yyyy年M月"
+        for index in 0..<monthsBack {
+            let monthStart = cal.date(byAdding: .month, value: index, to: start)!
+            let key = key(for: monthStart)
+            let minutes = readingByMonth[key] ?? 0
+            cumulative += Double(minutes) / 60.0
+            monthList.append(AccumulationMonth(
+                key: key,
+                label: formatter.string(from: monthStart),
+                readingMinutes: minutes,
+                writingNotes: writingByMonth[key] ?? 0,
+                publishedNotes: publishedByMonth[key] ?? 0,
+                workoutDays: workoutByMonth[key]?.count ?? 0,
+                activityMinutes: activityByMonth[key] ?? 0,
+                sleepNights: sleepByMonth[key]?.count ?? 0,
+                cumulativeReadingHours: cumulative
+            ))
+        }
+
+        let active = monthList.filter { $0.readingMinutes > 0 || $0.writingNotes > 0 || $0.workoutDays > 0 || $0.activityMinutes > 0 }
+        var streak = 0
+        for month in monthList.reversed() {
+            if month.readingMinutes > 0 || month.writingNotes > 0 || month.workoutDays > 0 || month.activityMinutes > 0 {
+                streak += 1
+            } else {
+                break
+            }
+        }
+
+        return AccumulationReport(
+            months: monthList,
+            totalReadingMinutes: monthList.reduce(0) { $0 + $1.readingMinutes },
+            totalWritingNotes: monthList.reduce(0) { $0 + $1.writingNotes },
+            totalPublishedNotes: monthList.reduce(0) { $0 + $1.publishedNotes },
+            totalWorkoutDays: monthList.reduce(0) { $0 + $1.workoutDays },
+            totalActivityMinutes: monthList.reduce(0) { $0 + $1.activityMinutes },
+            totalSleepNights: monthList.reduce(0) { $0 + $1.sleepNights },
+            activeMonths: active.count,
+            streakMonths: streak,
+            currentMonth: monthList.last
+        )
+    }
+}

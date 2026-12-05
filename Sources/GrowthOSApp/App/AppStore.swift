@@ -79,7 +79,12 @@ final class AppStore: ObservableObject {
     let services: AppServices?
     @Published var startupError: String?
 
-    @Published var route: AppRoute = .today
+    @Published var route: AppRoute = .today {
+        didSet {
+            guard oldValue != route else { return }
+            clearSelection(for: oldValue)
+        }
+    }
     @Published var revision = 0
     @Published var toast: String?
     @Published var errorMessage: String?
@@ -87,6 +92,7 @@ final class AppStore: ObservableObject {
     @Published var showOnboarding = false
     @Published var inspectorVisible = false
     @Published var commandQuery = ""
+    @Published var quoteOffset = 0
 
     private let coverCache = NSCache<NSString, NSImage>()
     private var reminderTask: Task<Void, Never>?
@@ -150,6 +156,7 @@ final class AppStore: ObservableObject {
     var s: AppServices { services! }
 
     var openTasks: [TaskItem] { tasks.filter(\.isOpen) }
+    var todayQuote: DailyQuote { QuoteLibrary.quote(for: Date(), offset: quoteOffset) }
     var latestSleep: SleepRecord? { sleepRecords.first }
     var todayReadingMinutes: Int { todayReadingSessions.reduce(0) { $0 + $1.minutes } }
     var newInboxCount: Int { inboxItems.filter { $0.status == .new }.count }
@@ -255,7 +262,28 @@ final class AppStore: ObservableObject {
     // MARK: - Navigation helpers
 
     func open(_ route: AppRoute) {
-        self.route = route
+        if self.route == route {
+            clearSelection(for: route)
+        } else {
+            self.route = route
+        }
+    }
+
+    /// 切换模块时清掉上一个模块的详情选择，避免回到书架仍停在某本书。
+    func clearSelection(for route: AppRoute) {
+        switch route {
+        case .library:
+            selectedBookID = nil
+        case .calendar:
+            selectedOccurrence = nil
+            selectedTaskID = nil
+        case .reflection:
+            selectedNoteID = nil
+        case .today:
+            selectedTaskID = nil
+        default:
+            break
+        }
     }
 
     func newItemForCurrentRoute() {
@@ -295,6 +323,72 @@ final class AppStore: ObservableObject {
 
     func invalidateCoverCache() {
         coverCache.removeAllObjects()
+    }
+
+    // MARK: - AI provider
+
+    var aiProvider: String { services?.settings.string("ai_provider") ?? "local" }
+
+    func deepSeekConfig() -> DeepSeekConfig? {
+        guard let key = KeychainStore.get("deepseek-api-key"), !key.isEmpty else { return nil }
+        let model = services?.settings.string("ai_model") ?? "deepseek-chat"
+        let base = URL(string: services?.settings.string("ai_base_url") ?? "https://api.deepseek.com")
+            ?? URL(string: "https://api.deepseek.com")!
+        return DeepSeekConfig(apiKey: key, model: model, baseURL: base)
+    }
+
+    // MARK: - Obsidian (one-way export)
+
+    var obsidianVaultURL: URL? {
+        guard let path = UserDefaults.standard.string(forKey: "obsidian_vault_path"), !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    var obsidianEnabled: Bool {
+        UserDefaults.standard.bool(forKey: "obsidian_enabled") && obsidianVaultURL != nil
+    }
+
+    var obsidianFolder: String {
+        let value = UserDefaults.standard.string(forKey: "obsidian_folder") ?? "GrowthOS"
+        return value.isEmpty ? "GrowthOS" : value
+    }
+
+    func linkedBook(for note: Note) -> Book? {
+        guard let services else { return nil }
+        let links = services.links.links(toType: .note, toID: note.id)
+        for link in links where link.fromType == .book {
+            if let book = try? services.library.book(link.fromID) { return book }
+        }
+        return nil
+    }
+
+    @discardableResult
+    func syncNoteToObsidian(_ noteID: String, silent: Bool = true) -> URL? {
+        guard obsidianEnabled, let vault = obsidianVaultURL,
+              let services, let note = try? services.reflection.note(noteID) else { return nil }
+        do {
+            return try ObsidianExporter.export(note: note, book: linkedBook(for: note), vaultURL: vault, folder: obsidianFolder)
+        } catch {
+            if !silent { report(error) }
+            return nil
+        }
+    }
+
+    func syncAllToObsidian() {
+        guard let vault = obsidianVaultURL, let services else {
+            showToast("请先在设置中选择 Obsidian Vault")
+            return
+        }
+        var count = 0
+        do {
+            for note in services.reflection.notes(limit: 5000) where [.readingNote, .thinkingNote, .article, .freeform].contains(note.kind) {
+                _ = try ObsidianExporter.export(note: note, book: linkedBook(for: note), vaultURL: vault, folder: obsidianFolder)
+                count += 1
+            }
+            showToast("已同步 \(count) 篇笔记到 Obsidian")
+        } catch {
+            report(error)
+        }
     }
     func note(id: String) -> Note? { notes.first { $0.id == id } }
     func task(id: String) -> TaskItem? { tasks.first { $0.id == id } }
