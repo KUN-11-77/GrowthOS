@@ -27,6 +27,11 @@ public final class SeedService {
     /// 给没有封面的种子书补充系列封面；不覆盖用户自选封面。
     private func backfillCovers() {
         guard let attachments, let coverDirectory else { return }
+        if let row = try? pool.read({ db in
+            try db.query("SELECT value FROM app_settings WHERE key = 'series_covers_backfilled';").first
+        }), row.text("value") == "1" {
+            return
+        }
         for book in library.books() where book.coverAttachmentID == nil {
             guard let isbn = book.isbn13 else { continue }
             let url = coverDirectory.appendingPathComponent("\(isbn).jpg")
@@ -34,6 +39,10 @@ public final class SeedService {
                   let data = try? Data(contentsOf: url) else { continue }
             guard let record = try? attachments.save(data: data, mime: "image/jpeg") else { continue }
             try? library.setCover(book.id, attachmentID: record.id)
+        }
+        try? pool.write { db in
+            try db.run("INSERT OR REPLACE INTO app_settings(key, value, updated_at) VALUES('series_covers_backfilled', '1', ?);",
+                       [.int(DateUtils.nowMillis())])
         }
     }
 
