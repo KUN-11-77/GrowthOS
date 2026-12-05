@@ -31,7 +31,7 @@ struct OrganizeNoteSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             SheetHeader(title: "整理为 Markdown",
-                        subtitle: "把你写下的内容整理成结构，不添加原文没有的事实。")
+                        subtitle: "整理成结构，不补充原文没有的内容。")
 
             if result == nil {
                 scopeCard
@@ -67,7 +67,7 @@ struct OrganizeNoteSheet: View {
             PropertyRow(label: "笔记", value: "\(noteTitle.isEmpty ? "未命名" : noteTitle) · \(text.count) 字")
             PropertyRow(label: "供应商", value: "DeepSeek · \(config?.model ?? "deepseek-chat")")
             PropertyRow(label: "预计输入", value: "约 \(estimatedTokens) tokens（输出上限 2200）")
-            Text("只发送这条笔记的正文与书目信息；不发送日记、健康记录或其他笔记。费用按 DeepSeek 实际计费。")
+            Text("只发送这条笔记与书目；费用按 DeepSeek 计费。")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Theme.tertiaryText)
             Toggle("我确认发送以上字段，并理解输出需要我确认后才写入", isOn: $consented)
@@ -121,7 +121,7 @@ struct OrganizeNoteSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 3))
             }
-            Text("应用前会自动保存当前版本快照；你可以先在 Obsidian 中继续修改。")
+            Text("应用前会自动保存版本快照。")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Theme.tertiaryText)
             HStack {

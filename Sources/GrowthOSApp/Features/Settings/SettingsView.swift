@@ -55,7 +55,7 @@ struct SettingsView: View {
                 refresh()
             }
         } message: {
-            Text("恢复前会先校验哈希、完整性与外键；当前资料库会保留在 backups/pre-restore。此操作不可通过撤销恢复。")
+            Text("会先校验快照；当前资料库备份到 backups/pre-restore。此操作不可撤销。")
         }
     }
 
@@ -84,7 +84,7 @@ struct SettingsView: View {
                 PropertyRow(label: "位置", value: store.services?.env.root.path ?? "—")
                 PropertyRow(label: "数据库", value: "growthos.sqlite · schema v\(schemaVersion)")
                 PropertyRow(label: "应用版本", value: AppEnvironment.appVersion)
-                Text("所有核心功能离线可用。数据库、附件与导出都保存在这个目录；停止使用 GrowthOS 也可以完整带走。")
+                Text("数据库、附件与导出都在此目录，可直接备份带走。")
                     .font(Theme.tiny)
                     .foregroundStyle(Theme.tertiaryText)
                 HStack(spacing: 8) {
@@ -138,7 +138,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Text("快照包含 schema 版本、文件 SHA-256 与创建时间；恢复前先在临时目录完成完整性与外键检查。")
+                Text("快照含 schema、文件哈希与时间；恢复前会先校验。")
                     .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
             }
         }
@@ -152,7 +152,7 @@ struct SettingsView: View {
                     Spacer()
                     Text("\(trashItems.count) 项").font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                 }
-                Text("删除的书籍、笔记、任务与日程先进入这里。恢复会保留原 ID 与关系；彻底删除不可撤销。")
+                Text("删除的内容先进入这里，可恢复；彻底删除不可撤销。")
                     .font(Theme.tiny)
                     .foregroundStyle(Theme.tertiaryText)
                 if trashItems.isEmpty {
@@ -204,7 +204,7 @@ struct SettingsView: View {
                     Spacer()
                     TagChip(text: notificationLabel, color: notificationStatus == .authorized ? Theme.success : Theme.secondaryText)
                 }
-                Text("提醒只对具体 occurrence 排程；拒绝通知权限时事件仍然可以保存。修改重复规则会重建未来通知窗口。")
+                Text("只提醒设置过提醒的具体日程；拒绝权限不影响保存。")
                     .font(Theme.tiny)
                     .foregroundStyle(Theme.tertiaryText)
                 HStack(spacing: 8) {
@@ -254,7 +254,7 @@ struct SettingsView: View {
                     TagChip(text: aiEnabled ? (aiConsent ? "已启用 · 已授权" : "已启用 · 未授权") : "关闭",
                             color: aiEnabled ? Theme.accent : Theme.secondaryText)
                 }
-                Text("整理笔记时只发送你确认的笔记正文与书目信息；不发送日记、健康记录或其他笔记。输出先成为建议，确认后才写入。")
+                Text("只发送你确认的笔记与书目；结果确认后才写入。")
                     .font(Theme.small)
                     .foregroundStyle(Theme.secondaryText)
                     .lineSpacing(2)
@@ -315,7 +315,7 @@ struct SettingsView: View {
                                     .lineLimit(2)
                             }
                         }
-                        Text("整理时会在请求前展示发送范围与模型，确认后才发送。")
+                        Text("发送前会再次确认范围与模型。")
                             .font(.system(size: 10))
                             .foregroundStyle(Theme.tertiaryText)
                     }
@@ -365,7 +365,7 @@ struct SettingsView: View {
                     Spacer()
                     TagChip(text: obsidianEnabled ? "单向导出" : "未启用", color: obsidianEnabled ? Theme.accent : Theme.secondaryText)
                 }
-                Text("数据库仍是事实源。导出为 Markdown 到 Vault 的子目录；Obsidian 中的修改不会回写 GrowthOS。")
+                Text("单向导出 Markdown；Obsidian 中的修改不会回写。")
                     .font(Theme.small)
                     .foregroundStyle(Theme.secondaryText)
                 HStack(spacing: 8) {
@@ -403,7 +403,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                 }
-                Text("阅读笔记会带上书名、作者、ISBN 与 growthos_id；可按需在 Obsidian 中继续加工。")
+                Text("阅读笔记会带上书目与 growthos_id。")
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.tertiaryText)
             }
@@ -463,7 +463,7 @@ struct SettingsView: View {
                 Text("Understand the World. Understand Yourself. Build What Matters.")
                     .font(.system(size: 14, design: .serif))
                     .foregroundStyle(Theme.secondaryText)
-                Text("macOS 原生 · 本地优先 · 单用户 · 模块化单体。Today 与 Insights 只读派生视图，事实写入各模块自己的服务。")
+                Text("本地优先，数据归你。Today 与 Insights 只读。")
                     .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                 HStack(spacing: 8) {
                     Button("重新查看入门") { store.showOnboarding = true }

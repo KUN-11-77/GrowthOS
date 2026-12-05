@@ -261,7 +261,7 @@ struct NotesWorkspace: View {
         Group {
             if currentNote == nil {
                 EmptyStateView(title: "选择或创建一条记录",
-                               message: "日记、复盘、阅读笔记与独立文章使用同一 Note 实体，模板只提供引导，不要求填满。",
+                               message: "日记、复盘、阅读笔记与文章都在这里，模板可留空。",
                                actionTitle: "新建记录") { create(.freeform) }
             } else {
                 VStack(spacing: 0) {
@@ -556,13 +556,13 @@ struct NotesWorkspace: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("只读当前记录；不静默改写原文。输出为建议草稿，接受前先保存版本。")
+            Text("只读当前记录；建议确认后才写入。")
                 .font(Theme.tiny)
                 .foregroundStyle(Theme.secondaryText)
 
             if !(store.services?.ai.isEnabled ?? false) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("AI 默认关闭。启用后使用本地规则审阅，不联网、不发送数据。")
+                    Text("AI 默认关闭；本地规则不联网。")
                         .font(Theme.small)
                         .foregroundStyle(Theme.secondaryText)
                     Button("启用本地规则审阅") {

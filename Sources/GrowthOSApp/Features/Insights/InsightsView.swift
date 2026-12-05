@@ -55,7 +55,7 @@ struct InsightsView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiaryText)
             }
-            Text("按月累计阅读、写作、训练与活动。只统计实际记录，缺失月份不补零，也不做趋势预测。")
+            Text("按月累计实际记录；缺失月份保留空白。")
                 .font(.system(size: 14))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(3)
@@ -66,7 +66,7 @@ struct InsightsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("账本还没有开始")
                 .font(.system(size: 26, weight: .regular, design: .serif))
-            Text("最近 12 个月没有阅读、写作、训练或活动记录。先记录一次阅读或训练，累计曲线会从那里开始。")
+            Text("还没有记录。先读一次书或练一次，账本会从那里开始。")
                 .font(.system(size: 13.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)
@@ -266,7 +266,7 @@ struct InsightsView: View {
     }
 
     private var footnote: some View {
-        Text("口径：阅读=ReadingSession 合并重叠；文章=article / thinkingNote / readingNote；训练=有 Workout 的日期去重；活动=Activity；睡眠只计已记录夜晚。")
+        Text("口径：阅读=实际 Session；文章=笔记；训练=有记录的日期；活动=Activity。")
             .font(.system(size: 10))
             .foregroundStyle(Theme.tertiaryText)
             .lineSpacing(2)

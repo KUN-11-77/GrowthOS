@@ -613,7 +613,7 @@ struct CalendarView: View {
                 }
                 .padding(6)
             }
-            Text("拖入网格只创建计划时间块，不会改变任务到期日，也不会标记完成。")
+            Text("拖入只创建计划时间块。")
                 .font(.system(size: 9.5))
                 .foregroundStyle(Theme.tertiaryText)
                 .padding(8)

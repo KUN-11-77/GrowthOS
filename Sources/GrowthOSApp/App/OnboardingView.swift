@@ -77,7 +77,7 @@ struct OnboardingView: View {
                     .font(.system(size: 10, weight: .medium))
                     .tracking(1.2)
                     .foregroundStyle(Theme.tertiaryText)
-                Text("核心功能不需要网络、AI 或外部账户。")
+                Text("核心功能离线可用。")
                     .font(.system(size: 11.5))
                     .foregroundStyle(Theme.secondaryText)
                     .lineSpacing(2)
@@ -111,7 +111,7 @@ struct OnboardingView: View {
     private var localLibraryStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("你的资料库，保存在本地", "01 · LIBRARY")
-            Text("GrowthOS 是单用户、本地优先的成长与决策系统。所有核心功能离线可用，不要求连接日历、健康服务或 AI 账户。")
+            Text("本地优先的个人成长与决策系统。核心功能离线可用。")
                 .font(.system(size: 14.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)
@@ -128,7 +128,7 @@ struct OnboardingView: View {
                     Button("选择其他位置…", action: chooseRoot)
                         .buttonStyle(SecondaryButtonStyle())
                 }
-                Text("备份是使用者的责任：建议每日滚动备份，并在每次升级前手动导出。")
+                Text("建议开启每日备份，升级前手动导出。")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiaryText)
             }
@@ -148,7 +148,7 @@ struct OnboardingView: View {
     private var goalStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("先放一个长期方向", "02 · DIRECTION")
-            Text("目标描述方向与结果，可以跳过。七项能力已建立空白模板，作为长期积累的起点。")
+            Text("写一个方向，可以跳过。")
                 .font(.system(size: 14.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)
@@ -176,7 +176,7 @@ struct OnboardingView: View {
     private var importStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("导入已有资料（可稍后）", "03 · IMPORT")
-            Text("导入前会先显示预览与冲突数量，不会覆盖已有记录。第一版先支持手动添加与本地书籍；批量导入在后续版本启用。")
+            Text("批量导入暂未开放；可先手动添加。")
                 .font(.system(size: 14.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)
@@ -198,7 +198,7 @@ struct OnboardingView: View {
     private var firstTaskStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("创建第一件事", "04 · FIRST ACTION")
-            Text("Today 会显示今天的安排。创建后可以加入重点，或拖到日历安排时间。")
+            Text("创建后可加入重点，或安排到日历。")
                 .font(.system(size: 14.5))
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)

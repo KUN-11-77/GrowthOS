@@ -147,7 +147,7 @@ struct InboxView: View {
 
             if items.isEmpty {
                 EmptyStateView(title: filter == .new ? "Inbox 是空的" : "没有条目",
-                               message: filter == .new ? "在上方记录任何想法或链接。整理是对信息的第一次加工，不必强迫自己分类。" : "切换筛选查看其他状态。",
+                               message: filter == .new ? "在上方记录想法或链接，稍后整理。" : "切换筛选查看其他状态。",
                                actionTitle: filter == .new ? "快速收集" : nil,
                                action: filter == .new ? { store.sheet = .quickCapture } : nil)
             } else {
@@ -338,7 +338,7 @@ struct InboxView: View {
                 case .event:
                     DatePicker("开始", selection: $eventStart, displayedComponents: [.date, .hourAndMinute])
                     DatePicker("结束", selection: $eventEnd, displayedComponents: [.date, .hourAndMinute])
-                    Text("转为日程必须填写时间；不会自动猜测。")
+                    Text("日程需要填写时间。")
                         .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                 case .book:
                     HStack {

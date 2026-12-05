@@ -283,9 +283,9 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 VStack(alignment: .leading, spacing: 5) {
                     Kicker(text: "精选书单")
-                    Text("不同领域的精英阅读清单")
+                    Text("不同领域的阅读清单")
                         .font(.system(size: 26, weight: .regular, design: .serif))
-                    Text("按人物与领域整理。每份书单标明策展人、来源与核验状态；推荐语境待逐条核验，不把「名人推荐」当作既定事实。")
+                    Text("按人物与领域整理；来源与核验状态见书单内。")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.secondaryText)
                         .lineSpacing(3)
@@ -401,7 +401,7 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 VStack(alignment: .leading, spacing: 4) {
                     Kicker(text: "来源库")
-                    Text("人物、站点与节目。推荐与观点最终都要能回到原始出处；未核验线索不会进入公开推荐。")
+                    Text("人物、站点与节目。观点与推荐都应能回到原始出处。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(Theme.secondaryText)
                         .lineSpacing(2)
@@ -418,7 +418,7 @@ struct LibraryView: View {
                         }
                     }
                 } else {
-                    Text("目前没有外部候选。候选来自后续的来源抓取，需要你确认后才会进入书架。")
+                    Text("暂无外部候选；抓取功能尚未启用。")
                         .font(.system(size: 11.5))
                         .foregroundStyle(Theme.tertiaryText)
                 }
@@ -474,7 +474,7 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 VStack(alignment: .leading, spacing: 4) {
                     Kicker(text: "阅读日志")
-                    Text("每次实际阅读的时间、进度与理解。计划阅读不算；同一本书可有多条记录。")
+                    Text("每次实际阅读的时间、进度与理解。")
                         .font(.system(size: 12.5))
                         .foregroundStyle(Theme.secondaryText)
                 }

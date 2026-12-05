@@ -48,7 +48,7 @@ struct GrowthView: View {
                     Kicker(text: "能力档案")
                     Text("证据与轨迹")
                         .font(.system(size: 30, weight: .regular, design: .serif))
-                    Text("七项能力的定义、训练方式与证据时间线。AI 分析只读这些证据，不修改任何记录。")
+                    Text("七项能力的证据与轨迹。AI 分析只读，不改记录。")
                         .font(.system(size: 14))
                         .foregroundStyle(Theme.secondaryText)
                         .lineSpacing(3)
@@ -130,7 +130,7 @@ struct GrowthView: View {
             }
             if store.goals.isEmpty {
                 EmptyStateView(title: "还没有长期目标",
-                               message: "目标描述方向与结果，并设置复查日期；里程碑可以关联任务，但科研项目细节留给 Research OS。",
+                               message: "写方向、结果与复查日；项目细节留给 Research OS。",
                                actionTitle: "创建第一个目标") { showGoalSheet = true }
                     .frame(height: 220)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.large))
@@ -248,7 +248,7 @@ struct CapabilityDetailSheet: View {
 
                         let evidence = store.services?.growth.evidence(capabilityID: capability.id) ?? []
                         if evidence.isEmpty {
-                            Text("还没有证据。可以从一条笔记、一次决策或一个项目复盘开始添加。")
+                            Text("还没有证据。从一条笔记、一次决策或一次复盘开始。")
                                 .font(Theme.small).foregroundStyle(Theme.tertiaryText)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(Theme.Spacing.md)

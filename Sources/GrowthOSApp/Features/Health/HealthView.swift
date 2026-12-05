@@ -32,7 +32,7 @@ struct HealthView: View {
                             sleepColumn
                         }
                     }
-                    Text("健康页面只显示记录与趋势，不提供医学诊断。主观精力是自述值，不与睡眠时长合成为「健康分」。")
+                    Text("只显示记录与趋势，不提供医学诊断。")
                         .font(Theme.tiny)
                         .foregroundStyle(Theme.tertiaryText)
                 }

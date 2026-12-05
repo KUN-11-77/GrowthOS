@@ -27,7 +27,7 @@ struct GrowthAnalysisSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
             SheetHeader(title: "能力证据分析",
-                        subtitle: "只读取能力定义、你写的证据解释与目标；不读日记、健康记录或笔记正文。")
+                        subtitle: "只读能力定义、证据解释与目标。")
 
             if result == nil {
                 scopeCard
@@ -59,7 +59,7 @@ struct GrowthAnalysisSheet: View {
             PropertyRow(label: "目标", value: "\(store.goals.filter { $0.status == .active }.count) 个进行中目标")
             PropertyRow(label: "供应商", value: "DeepSeek · \(config?.model ?? "deepseek-chat")")
             PropertyRow(label: "预计输入", value: "约 \(estimatedTokens) tokens")
-            Text("分析只产出建议，不会自动修改能力、证据或目标。保存时会新建一篇思考笔记。")
+            Text("分析只产出建议；保存时新建思考笔记。")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Theme.tertiaryText)
             Toggle("我确认发送以上范围，并理解输出需要我确认后才保存", isOn: $consented)
@@ -112,7 +112,7 @@ struct GrowthAnalysisSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 3))
             }
-            Text("保存后会新建一篇思考笔记并关联所选能力；不会改动任何证据或目标。")
+            Text("保存为思考笔记，不改证据或目标。")
                 .font(.system(size: 10.5))
                 .foregroundStyle(Theme.tertiaryText)
             HStack {
