@@ -60,6 +60,16 @@ macOS 优先、单用户、本地优先的个人成长与决策系统。核心�
 - Obsidian 单向导出，Vault 路径可选；数据库仍是事实源。
 - 每日一句本地语录库，可按日切换/收藏到 Inbox；不使用语音播放。
 
+## 产品基线
+
+当前实现以 **GrowthOS 2.0 产品设计基线** 为准：
+
+- [产品基线（冻结稿）](docs/product-baseline-2.0.md)
+- [四个核心页面高保真交互规范](docs/ux-core-4-pages.md)
+- [现状与目标收敛图](docs/convergence-map.md)
+
+设计原则：Editorial · Minimal · Warm · Precise。产品只做个人成长与生活管理，不承担 Research OS 与 WealthOS 的职责。
+
 ## 设计原则
 
 1. **不制造额外工作。** 能自动汇总的内容不要求重复输入；Today 与 Insights 是只读派生视图。
