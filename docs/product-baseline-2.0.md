@@ -1,7 +1,7 @@
 # GrowthOS 2.0 — 产品设计基线（冻结稿）
 
 状态：**Design Freeze / 待确认 6 项实现决策**
-来源：`GrowthOS.docx`（174 页）+ 当前运行版本（schema v6）
+来源：`GrowthOS.docx`（174 页）+ 当前运行版本（schema v7）
 适用范围：产品、交互、数据模型、工程实现
 
 ---

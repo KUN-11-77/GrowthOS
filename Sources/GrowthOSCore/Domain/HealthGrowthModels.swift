@@ -115,6 +115,7 @@ public struct Capability: Identifiable, Hashable, Sendable {
     public var evidencePolicy: String
     public var sortOrder: Int
     public var isActive: Bool
+    public var layer: String
 
     public init(row: Row) throws {
         id = try row.requiredText("id")
@@ -126,6 +127,7 @@ public struct Capability: Identifiable, Hashable, Sendable {
         evidencePolicy = row.text("evidence_policy") ?? ""
         sortOrder = Int(row.intOr("sort_order"))
         isActive = row.bool("is_active")
+        layer = row.text("layer") ?? "core"
     }
 }
 

@@ -64,10 +64,11 @@ public final class SeedService {
             let now = DateUtils.nowMillis()
             try? pool.write { db in
                 try db.run("""
-                INSERT INTO capabilities(id, created_at, updated_at, name, definition, subskills, practice_methods, review_prompt, evidence_policy, sort_order)
-                VALUES (?,?,?,?,?,?,?,?,?,?);
+                INSERT INTO capabilities(id, created_at, updated_at, name, definition, subskills, practice_methods, review_prompt, evidence_policy, sort_order, layer)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?);
 """,
-                [.text(id), .int(now), .int(now), .text(item.0), .text(item.1), .text(item.2), .text(item.3), .text(item.4), .text(item.5), .int(Int64(index))])
+                [.text(id), .int(now), .int(now), .text(item.0), .text(item.1), .text(item.2), .text(item.3), .text(item.4), .text(item.5), .int(Int64(index)),
+                 .text((item.0 == "阅读学习" || item.0 == "身心基础") ? "support" : "core")])
             }
         }
     }

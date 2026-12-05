@@ -14,6 +14,7 @@ enum Migrations {
         Migration(version: 4, name: "004_discovery", sql: discovery),
         Migration(version: 5, name: "005_fts", sql: fts),
         Migration(version: 6, name: "006_curation", sql: curation),
+        Migration(version: 7, name: "007_capability_layers", sql: capabilityLayers),
     ]
 
     private static let core = #"""
@@ -632,6 +633,11 @@ enum Migrations {
     ALTER TABLE collections ADD COLUMN description TEXT;
     ALTER TABLE collections ADD COLUMN verification_state TEXT NOT NULL DEFAULT 'unverified';
     ALTER TABLE collections ADD COLUMN is_curated INTEGER NOT NULL DEFAULT 0;
+    """#
+
+    private static let capabilityLayers = #"""
+    ALTER TABLE capabilities ADD COLUMN layer TEXT NOT NULL DEFAULT 'core';
+    UPDATE capabilities SET layer = 'support' WHERE name IN ('阅读学习', '身心基础');
     """#
 
     private static let fts = #"""

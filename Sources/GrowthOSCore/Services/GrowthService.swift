@@ -132,7 +132,7 @@ public final class GrowthService {
     ]
 
     private func objectTitle(type: ObjectType, id: String, db: Database) -> String? {
-        guard let table = GrowthService.objectTables[type] else { return nil }
+        guard GrowthService.objectTables[type] != nil else { return nil }
         switch type {
         case .book:
             return try? db.query("SELECT title FROM books WHERE id = ?;", [.text(id)]).first?.text("title")
@@ -173,8 +173,8 @@ public final class GrowthService {
         _ = try capability(capabilityID)
         let trimmed = explanation.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw DomainError.validation("请写下这条证据「证明了什么 / 仍不确定什么」") }
-        let exists = try pool.read { db in
-            try objectTitle(type: objectType, id: objectID, db: db) != nil
+        let exists = pool.read { db in
+            objectTitle(type: objectType, id: objectID, db: db) != nil
         }
         guard exists else { throw DomainError.notFound("证据指向的对象不存在") }
         let id = UUIDv7.generate()
@@ -199,7 +199,7 @@ public final class GrowthService {
         return rows.compactMap { row -> EvidenceLink? in
             guard var link = try? EvidenceLink(row: row) else { return nil }
             if let type = ObjectType(rawValue: link.objectType) {
-                link.objectTitle = (try? pool.read { db in try objectTitle(type: type, id: link.objectID, db: db) }) ?? nil ?? "(对象已删除)"
+                link.objectTitle = pool.read { db in objectTitle(type: type, id: link.objectID, db: db) } ?? "(对象已删除)"
             }
             return link
         }

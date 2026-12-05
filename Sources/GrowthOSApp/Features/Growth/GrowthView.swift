@@ -75,11 +75,14 @@ struct GrowthView: View {
     }
 
     private var supportNames: Set<String> { ["阅读学习", "身心基础"] }
+    private func isSupport(_ capability: Capability) -> Bool {
+        capability.layer == "support" || supportNames.contains(capability.name)
+    }
 
     private var capabilitiesGrid: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-            capabilityGroup(title: "核心能力", items: store.capabilities.filter { !supportNames.contains($0.name) })
-            capabilityGroup(title: "长期支撑", items: store.capabilities.filter { supportNames.contains($0.name) })
+            capabilityGroup(title: "核心能力", items: store.capabilities.filter { !isSupport($0) })
+            capabilityGroup(title: "长期支撑", items: store.capabilities.filter { isSupport($0) })
         }
     }
 
