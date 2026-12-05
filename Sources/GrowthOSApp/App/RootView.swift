@@ -13,7 +13,7 @@ struct RootView: View {
                 GeometryReader { geo in
                     NavigationSplitView(columnVisibility: $columnVisibility) {
                         SidebarView()
-                            .navigationSplitViewColumnWidth(min: 208, ideal: 228, max: 248)
+                            .navigationSplitViewColumnWidth(min: 216, ideal: 224, max: 240)
                     } detail: {
                         DetailRouter()
                             .frame(minWidth: 620, maxWidth: .infinity, maxHeight: .infinity)
@@ -245,17 +245,11 @@ struct SidebarView: View {
             .padding(.horizontal, 9)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Theme.selection.opacity(0.55))
+                    RoundedRectangle(cornerRadius: Theme.Radius.small)
+                        .fill(Theme.selection)
                         .matchedGeometryEffect(id: "sidebar-selection", in: selectionNamespace)
                 } else if hovered == route {
-                    RoundedRectangle(cornerRadius: 3).fill(Theme.selection.opacity(0.22))
-                }
-            }
-            .overlay(alignment: .leading) {
-                if selected {
-                    Rectangle().fill(Theme.accent).frame(width: 1.5).padding(.vertical, 3)
-                        .transition(.opacity)
+                    RoundedRectangle(cornerRadius: Theme.Radius.small).fill(Theme.selection.opacity(0.5))
                 }
             }
             .contentShape(Rectangle())

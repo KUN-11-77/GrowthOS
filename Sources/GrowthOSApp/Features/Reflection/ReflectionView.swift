@@ -124,7 +124,7 @@ struct NotesWorkspace: View {
     var body: some View {
         HStack(spacing: 0) {
             if !immersive {
-                listPane.frame(width: 264)
+                listPane.frame(width: 240)
                 DividerLine().frame(width: 1)
             }
             editorPane.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -274,7 +274,7 @@ struct NotesWorkspace: View {
                         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
                             TextField("标题", text: $titleDraft)
                                 .textFieldStyle(.plain)
-                                .font(.system(size: 24, weight: .semibold, design: .serif))
+                                .font(.system(size: 32, weight: .regular, design: .serif))
                                 .onChange(of: titleDraft) { _, _ in scheduleSave() }
                             HStack(spacing: 10) {
                                 Text(currentNote?.kind.label ?? "")
@@ -283,7 +283,7 @@ struct NotesWorkspace: View {
                                 Text(saveState.label).foregroundStyle(saveState.color)
                                 Spacer()
                             }
-                            .font(Theme.tiny)
+                            .font(Theme.caption)
                             .foregroundStyle(Theme.tertiaryText)
                             DividerLine()
                             if preview {
@@ -291,16 +291,16 @@ struct NotesWorkspace: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             } else {
                                 TextEditor(text: $draft)
-                                    .font(.system(size: 14))
-                                    .lineSpacing(4)
+                                    .font(.system(size: 17.5))
+                                    .lineSpacing(9)
                                     .scrollContentBackground(.hidden)
                                     .frame(minHeight: 460)
                                     .onChange(of: draft) { _, _ in scheduleSave() }
                             }
                         }
-                        .padding(.horizontal, 36)
-                        .padding(.vertical, 24)
-                        .frame(maxWidth: 820)
+                        .padding(.horizontal, 40)
+                        .padding(.vertical, 28)
+                        .frame(maxWidth: 780)
                         .frame(maxWidth: .infinity)
                     }
                 }

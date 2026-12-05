@@ -74,34 +74,47 @@ struct GrowthView: View {
         }
     }
 
+    private var supportNames: Set<String> { ["阅读学习", "身心基础"] }
+
     private var capabilitiesGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
-            ForEach(store.capabilities.filter(\.isActive)) { capability in
+        VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+            capabilityGroup(title: "核心能力", items: store.capabilities.filter { !supportNames.contains($0.name) })
+            capabilityGroup(title: "长期支撑", items: store.capabilities.filter { supportNames.contains($0.name) })
+        }
+    }
+
+    private func capabilityGroup(title: String, items: [Capability]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Kicker(text: title)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
+                ForEach(items.filter(\.isActive)) { capability in
                 let evidence = store.services?.growth.evidence(capabilityID: capability.id) ?? []
                 Button {
                     selectedCapability = capability
                 } label: {
                     Card {
                         VStack(alignment: .leading, spacing: 7) {
-                            HStack {
-                                Text(capability.name).font(.system(size: 16, weight: .semibold, design: .serif))
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(capability.name)
+                                    .font(.system(size: 18, weight: .regular, design: .serif))
+                                    .lineLimit(1)
                                 Spacer()
-                                Text("\(evidence.count) 证据").font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
+                                Text("\(evidence.count)")
+                                    .font(Theme.caption)
+                                    .foregroundStyle(Theme.tertiaryText)
                             }
-                            Text(capability.definition)
-                                .font(Theme.tiny)
-                                .foregroundStyle(Theme.secondaryText)
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                            DividerLine()
                             if let latest = evidence.first {
-                                Text(DateUtils.format(latest.observedAt, format: "M月d日") + " · " + latest.objectTitle)
-                                    .font(.system(size: 11)).foregroundStyle(Theme.accent).lineLimit(1)
-                                Text(latest.userExplanation)
-                                    .font(Theme.tiny).foregroundStyle(Theme.secondaryText).lineLimit(2)
+                                Text(latest.objectTitle)
+                                    .font(Theme.small)
+                                    .foregroundStyle(Theme.secondaryText)
+                                    .lineLimit(1)
+                                Text(DateUtils.format(latest.observedAt, format: "M月d日"))
+                                    .font(Theme.caption)
+                                    .foregroundStyle(Theme.tertiaryText)
                             } else {
-                                Text("尚无证据。可以从一篇笔记、一次决策或一个项目复盘开始。")
-                                    .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
+                                Text("暂无证据")
+                                    .font(Theme.caption)
+                                    .foregroundStyle(Theme.tertiaryText)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,6 +123,7 @@ struct GrowthView: View {
                 .buttonStyle(.plain)
             }
         }
+    }
     }
 
     private var goalsSection: some View {

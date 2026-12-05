@@ -2,18 +2,20 @@ import SwiftUI
 import AppKit
 
 enum Theme {
-    static let canvas = Color.dynamic(light: NSColor(hex: 0xF3F0E9), dark: NSColor(hex: 0x141619))
-    static let surface = Color.dynamic(light: NSColor(hex: 0xFBF9F4), dark: NSColor(hex: 0x1C1F23))
-    static let surfaceAlt = Color.dynamic(light: NSColor(hex: 0xECE8DE), dark: NSColor(hex: 0x24282D))
-    static let primaryText = Color.dynamic(light: NSColor(hex: 0x1E2226), dark: NSColor(hex: 0xF2F0EA))
-    static let secondaryText = Color.dynamic(light: NSColor(hex: 0x6A675F), dark: NSColor(hex: 0xA8A39A))
-    static let tertiaryText = Color.dynamic(light: NSColor(hex: 0x99938A), dark: NSColor(hex: 0x77736B))
-    static let accent = Color.dynamic(light: NSColor(hex: 0x3B6285), dark: NSColor(hex: 0x9CBFDD))
-    static let success = Color.dynamic(light: NSColor(hex: 0x4F7A5E), dark: NSColor(hex: 0x8FB89C))
-    static let warning = Color.dynamic(light: NSColor(hex: 0xA06A38), dark: NSColor(hex: 0xD2A06B))
-    static let error = Color.dynamic(light: NSColor(hex: 0xA64B46), dark: NSColor(hex: 0xDF8A84))
-    static let separator = Color.dynamic(light: NSColor(hex: 0xDDD7C9), dark: NSColor(hex: 0x34383D))
-    static let selection = Color.dynamic(light: NSColor(hex: 0xE5E7E9), dark: NSColor(hex: 0x272D33))
+    // Quiet Editorial — light / dark
+    static let canvas = Color.dynamic(light: NSColor(hex: 0xF6F5F1), dark: NSColor(hex: 0x171A19))
+    static let surface = Color.dynamic(light: NSColor(hex: 0xFFFFFF), dark: NSColor(hex: 0x202523))
+    static let surfaceAlt = Color.dynamic(light: NSColor(hex: 0xECEBE6), dark: NSColor(hex: 0x292F2C))
+    static let primaryText = Color.dynamic(light: NSColor(hex: 0x222522), dark: NSColor(hex: 0xECEEE9))
+    static let secondaryText = Color.dynamic(light: NSColor(hex: 0x777C77), dark: NSColor(hex: 0xA1AAA3))
+    static let tertiaryText = Color.dynamic(light: NSColor(hex: 0x9EA39D), dark: NSColor(hex: 0x7C847E))
+    static let accent = Color.dynamic(light: NSColor(hex: 0x617B91), dark: NSColor(hex: 0x91A9BC))
+    static let accentStrong = Color.dynamic(light: NSColor(hex: 0x506A7F), dark: NSColor(hex: 0xA9C0D2))
+    static let success = Color.dynamic(light: NSColor(hex: 0x77917E), dark: NSColor(hex: 0x91AC96))
+    static let warning = Color.dynamic(light: NSColor(hex: 0xB68B5F), dark: NSColor(hex: 0xC5A078))
+    static let error = Color.dynamic(light: NSColor(hex: 0xA65E57), dark: NSColor(hex: 0xD89A92))
+    static let separator = Color.dynamic(light: NSColor(hex: 0xE3E1D9), dark: NSColor(hex: 0x343A36))
+    static let selection = Color.dynamic(light: NSColor(hex: 0xECEBE6), dark: NSColor(hex: 0x292F2C))
 
     enum Spacing {
         static let xxs: CGFloat = 4
@@ -22,24 +24,44 @@ enum Theme {
         static let md: CGFloat = 16
         static let lg: CGFloat = 24
         static let xl: CGFloat = 32
+        static let xxl: CGFloat = 48
+        static let xxxl: CGFloat = 64
     }
 
     enum Radius {
-        static let small: CGFloat = 3
-        static let large: CGFloat = 6
+        static let small: CGFloat = 6
+        static let input: CGFloat = 8
+        static let medium: CGFloat = 8
+        static let content: CGFloat = 10
+        static let large: CGFloat = 12
+        static let overlay: CGFloat = 16
+        static let pill: CGFloat = 999
     }
 
+    // Type system
+    static let display = Font.system(size: 40, weight: .regular)
+    static let h1 = Font.system(size: 30, weight: .semibold)
+    static let h2 = Font.system(size: 22, weight: .semibold)
+    static let h3 = Font.system(size: 17, weight: .semibold)
+    static let bodyLarge = Font.system(size: 16.5)
     static let body = Font.system(size: 14.5)
-    static let serifDisplay = Font.system(size: 36, weight: .regular, design: .serif)
-    static let serifTitle = Font.system(size: 27, weight: .regular, design: .serif)
-    static let serifSection = Font.system(size: 20, weight: .regular, design: .serif)
+    static let label = Font.system(size: 12.5, weight: .medium)
+    static let caption = Font.system(size: 11.5)
+    static let data = Font.system(size: 14, weight: .medium, design: .monospaced)
+
+    static let serifDisplay = Font.system(size: 40, weight: .regular, design: .serif)
+    static let serifTitle = Font.system(size: 32, weight: .regular, design: .serif)
+    static let serifSection = Font.system(size: 23, weight: .regular, design: .serif)
+    static let serif = Font.system(size: 22, weight: .regular, design: .serif)
+    static let editorialBody = Font.system(size: 17.5, weight: .regular, design: .serif)
+
     static let small = Font.system(size: 13)
     static let tiny = Font.system(size: 11.5)
     static let kicker = Font.system(size: 10.5, weight: .medium)
-    static let title = Font.system(size: 26, weight: .regular)
-    static let section = Font.system(size: 16, weight: .medium)
-    static let cardTitle = Font.system(size: 15, weight: .medium)
-    static let serif = Font.system(size: 22, weight: .semibold, design: .serif)
+    static let title = Font.system(size: 30, weight: .semibold)
+    static let section = Font.system(size: 17, weight: .semibold)
+    static let cardTitle = Font.system(size: 16, weight: .medium)
+    static let mono = Font.system(size: 12, design: .monospaced)
 }
 
 extension NSColor {
@@ -75,10 +97,10 @@ struct Card<Content: View>: View {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
-                    .stroke(Theme.separator, lineWidth: 1)
+                RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+                    .stroke(Theme.separator, lineWidth: 0.8)
             )
     }
 }
@@ -199,9 +221,9 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(Theme.small.weight(.medium))
             .foregroundStyle(Theme.canvas)
             .padding(.horizontal, 14)
-            .padding(.vertical, 6)
+            .padding(.vertical, 7)
             .background(Theme.primaryText.opacity(configuration.isPressed ? 0.82 : 1),
-                        in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.input))
     }
 }
 
@@ -213,8 +235,8 @@ struct SecondaryButtonStyle: ButtonStyle {
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
             .background(configuration.isPressed ? Theme.selection.opacity(0.6) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).stroke(Theme.separator, lineWidth: 1))
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.input))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.input).stroke(Theme.separator, lineWidth: 1))
     }
 }
 

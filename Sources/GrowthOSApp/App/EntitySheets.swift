@@ -214,7 +214,7 @@ struct NewEventSheet: View {
 
     private func rule() -> String? {
         guard recurrence != "none" else { return nil }
-        let zone = TimeZone.current
+        _ = TimeZone.current
         let weekday = Calendar.current.component(.weekday, from: start)
         let symbols = [1: "SU", 2: "MO", 3: "TU", 4: "WE", 5: "TH", 6: "FR", 7: "SA"]
         var parts = ["FREQ=\(recurrence.uppercased())"]

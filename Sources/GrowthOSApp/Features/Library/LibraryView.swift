@@ -2,10 +2,10 @@ import SwiftUI
 import GrowthOSCore
 
 enum LibraryTab: String, CaseIterable {
-    case shelf = "书架"
+    case home = "图书馆"
+    case shelf = "书籍"
     case lists = "书单"
-    case journal = "阅读记录"
-    case sources = "来源"
+    case sources = "人物与来源"
 }
 
 enum BookViewMode: String, CaseIterable {
@@ -14,7 +14,7 @@ enum BookViewMode: String, CaseIterable {
 
 struct LibraryView: View {
     @EnvironmentObject var store: AppStore
-    @State private var tab: LibraryTab = CommandLine.arguments.contains("-libraryLists") ? .lists : .shelf
+    @State private var tab: LibraryTab = CommandLine.arguments.contains("-libraryLists") ? .lists : .home
     @State private var selectedListID: String?
     @State private var statusFilter: BookStatus?
     @State private var languageFilter: String?
@@ -22,7 +22,6 @@ struct LibraryView: View {
     @State private var viewMode: BookViewMode = .grid
     @State private var query = ""
     @State private var candidates: [DiscoveryCandidate] = []
-    @State private var allSessions: [ReadingSession] = []
     @State private var showAddSource = false
 
     var body: some View {
@@ -31,10 +30,10 @@ struct LibraryView: View {
             DividerLine()
             Group {
                 switch tab {
+                case .home: home
                 case .shelf: shelf
                 case .lists: curated
                 case .sources: sources
-                case .journal: journal
                 }
             }
             .id(tab)
@@ -61,7 +60,6 @@ struct LibraryView: View {
     private func loadAuxiliary() {
         guard let services = store.services else { return }
         candidates = services.library.discoveryCandidates()
-        allSessions = services.library.recentSessions(limit: 120)
     }
 
     // MARK: Top bar
@@ -189,6 +187,179 @@ struct LibraryView: View {
     private func collectionBookIDs(_ collectionID: String) -> [String] {
         guard let services = store.services else { return [] }
         return services.library.books(collectionID: collectionID).map(\.id)
+    }
+
+    // MARK: Home
+
+    private var home: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 48) {
+                homeHeader
+                continueReading
+                recentlyAdded
+                curatedStrip
+                discoverStrip
+            }
+            .padding(.horizontal, 36)
+            .padding(.vertical, 30)
+            .frame(maxWidth: 1200)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var homeHeader: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("你的图书馆")
+                .font(Theme.serifDisplay)
+            Text("\(store.books.count) 本书 · \(store.collections.filter(\.isCurated).count) 份书单")
+                .font(Theme.caption)
+                .foregroundStyle(Theme.secondaryText)
+        }
+    }
+
+    private var continueReading: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            let active = store.books.first(where: { $0.status == .reading })
+            Kicker(text: active == nil ? "下一本" : "继续阅读")
+            let featured: Book? = {
+                if let active { return active }
+                return store.books.filter { $0.status == .want }.first
+            }()
+            if let book = featured {
+                HStack(alignment: .top, spacing: 22) {
+                    BookCoverView(title: book.title, width: 108, height: 160, image: store.coverImage(for: book))
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(book.title)
+                            .font(Theme.serifTitle)
+                            .lineLimit(2)
+                        Text(book.authorLine)
+                            .font(Theme.small)
+                            .foregroundStyle(Theme.secondaryText)
+                        Text(book.progressText)
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.tertiaryText)
+                        ProgressBar(value: book.progressFraction ?? 0, tint: Theme.accent, height: 2)
+                            .frame(width: 220)
+                        HStack(spacing: 8) {
+                            Button("打开") { tab = .shelf; store.selectedBookID = book.id }
+                                .buttonStyle(PrimaryButtonStyle())
+                            Button("书架") { tab = .shelf; store.selectedBookID = nil }
+                                .buttonStyle(SecondaryButtonStyle())
+                        }
+                        .padding(.top, 4)
+                    }
+                    Spacer()
+                }
+            } else {
+                HStack {
+                    Text("选一本书，开始阅读。")
+                        .font(Theme.serifSection)
+                    Spacer()
+                    Button("去书架") { tab = .shelf }
+                        .buttonStyle(SecondaryButtonStyle())
+                }
+                .padding(.vertical, 8)
+            }
+        }
+    }
+
+    private var recentlyAdded: some View {
+        let recent = store.books.sorted { $0.createdAt > $1.createdAt }.prefix(5)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Kicker(text: "最近加入")
+                Spacer()
+                Button("全部") { tab = .shelf }
+                    .font(Theme.caption)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+            }
+            HStack(alignment: .top, spacing: 20) {
+                ForEach(Array(recent)) { book in
+                    Button {
+                        tab = .shelf
+                        store.selectedBookID = book.id
+                    } label: {
+                        VStack(alignment: .leading, spacing: 7) {
+                            BookCoverView(title: book.title, width: 92, height: 136, image: store.coverImage(for: book))
+                            Text(book.title)
+                                .font(.system(size: 12.5, design: .serif))
+                                .foregroundStyle(Theme.primaryText)
+                                .lineLimit(2)
+                                .frame(width: 92, alignment: .leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private var curatedStrip: some View {
+        let lists = store.collections.filter(\.isCurated).prefix(3)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Kicker(text: "编辑书单")
+                Spacer()
+                Button("全部") { tab = .lists }
+                    .font(Theme.caption)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+            }
+            HStack(alignment: .top, spacing: 28) {
+                ForEach(Array(lists)) { list in
+                    Button {
+                        tab = .lists
+                        selectedListID = list.id
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                CuratorAvatarStack(curators: list.curator, size: 28)
+                                Text(list.name)
+                                    .font(.system(size: 18, weight: .regular, design: .serif))
+                                    .lineLimit(2)
+                            }
+                            Text("\(list.bookCount) 本 · 待核验")
+                                .font(Theme.caption)
+                                .foregroundStyle(Theme.tertiaryText)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 10)
+                        .overlay(alignment: .top) { Hairline() }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var discoverStrip: some View {
+        if let candidate = candidates.first {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Kicker(text: "发现")
+                    Spacer()
+                    Button("更多") { tab = .sources }
+                        .font(Theme.caption)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.accent)
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    Text(candidate.title)
+                        .font(.system(size: 18, weight: .regular, design: .serif))
+                    Text(candidate.reason)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.secondaryText)
+                        .lineLimit(1)
+                    Spacer()
+                    Text(candidate.status)
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.tertiaryText)
+                }
+            }
+        }
     }
 
     // MARK: Shelf
