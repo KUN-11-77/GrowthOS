@@ -305,7 +305,7 @@ struct InboxView: View {
                     .padding(Theme.Spacing.lg)
                 }
             } else {
-                EmptyStateView(title: "选择一条记录", message: "左侧选择待整理的条目，右侧预览并转换为任务、日程、书籍或笔记。",
+                EmptyStateView(title: "选择一条记录", message: "选择左侧条目，转换为任务、日程、书籍或笔记。",
                                actionTitle: "快速收集") { store.sheet = .quickCapture }
             }
         }

@@ -72,17 +72,10 @@ struct OnboardingView: View {
             }
 
             Spacer()
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Offline core")
-                    .font(.system(size: 10, weight: .medium))
-                    .tracking(1.2)
-                    .foregroundStyle(Theme.tertiaryText)
-                Text("核心功能离线可用。")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Theme.secondaryText)
-                    .lineSpacing(2)
-            }
-            .padding(.bottom, 28)
+            Text("离线可用")
+                .font(.system(size: 10.5))
+                .foregroundStyle(Theme.tertiaryText)
+                .padding(.bottom, 28)
         }
         .padding(.horizontal, 32)
         .padding(.top, 40)
@@ -111,12 +104,6 @@ struct OnboardingView: View {
     private var localLibraryStep: some View {
         VStack(alignment: .leading, spacing: 18) {
             heading("你的资料库，保存在本地", "01 · LIBRARY")
-            Text("本地优先的个人成长与决策系统。核心功能离线可用。")
-                .font(.system(size: 14.5))
-                .foregroundStyle(Theme.secondaryText)
-                .lineSpacing(4)
-                .frame(maxWidth: 560, alignment: .leading)
-
             VStack(alignment: .leading, spacing: 12) {
                 FieldLabel(text: "资料库位置")
                 Text(rootPath)
@@ -128,20 +115,10 @@ struct OnboardingView: View {
                     Button("选择其他位置…", action: chooseRoot)
                         .buttonStyle(SecondaryButtonStyle())
                 }
-                Text("建议开启每日备份，升级前手动导出。")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.tertiaryText)
             }
             .padding(16)
             .overlay(Rectangle().stroke(Theme.separator, lineWidth: 1))
 
-            HStack(spacing: 22) {
-                Label("SQLite 本地数据库", systemImage: "cylinder")
-                Label("Markdown 可导出", systemImage: "doc.plaintext")
-                Label("附件按哈希去重", systemImage: "paperclip")
-            }
-            .font(.system(size: 12))
-            .foregroundStyle(Theme.secondaryText)
         }
     }
 
@@ -158,18 +135,6 @@ struct OnboardingView: View {
                 .font(.system(size: 15))
                 .frame(maxWidth: 560)
 
-            VStack(spacing: 0) {
-                ForEach(store.capabilities.filter(\.isActive)) { capability in
-                    HStack {
-                        Text(capability.name).font(.system(size: 13))
-                        Spacer()
-                        Text("证据待积累").font(.system(size: 11)).foregroundStyle(Theme.tertiaryText)
-                    }
-                    .padding(.vertical, 8)
-                    .overlay(alignment: .bottom) { Hairline(color: Theme.separator.opacity(0.5)) }
-                }
-            }
-            .frame(maxWidth: 560)
         }
     }
 
@@ -207,13 +172,6 @@ struct OnboardingView: View {
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 15))
                 .frame(maxWidth: 560)
-            HStack(spacing: 26) {
-                Label("任务 ≠ 日程", systemImage: "arrow.triangle.branch")
-                Label("聚焦不超过 3 项", systemImage: "3.circle")
-                Label("复盘需要证据", systemImage: "checkmark.seal")
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(Theme.tertiaryText)
         }
     }
 

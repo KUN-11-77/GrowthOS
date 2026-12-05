@@ -23,7 +23,7 @@ struct DecisionSection: View {
 
                 if store.decisions.isEmpty {
                     EmptyStateView(title: "还没有决策记录",
-                                   message: "在下决定时写下问题、选项、预期、关键假设与复查日期；三个月后回看，才知道错在信息、推理还是风险判断。",
+                                   message: "记录问题、选项、假设与复查日。",
                                    actionTitle: "记录第一个决策") { showCreate = true }
                         .frame(height: 300)
                 } else {
@@ -199,7 +199,7 @@ struct PrincipleSection: View {
 
                 if store.principles.isEmpty {
                     EmptyStateView(title: "还没有形成原则",
-                                   message: "原则需要适用情境、反例与证据。先写一条你愿意在现实中检验的判断。",
+                                   message: "写下情境、反例与证据。",
                                    actionTitle: "写下第一条原则") { showCreate = true }
                         .frame(height: 300)
                 } else {

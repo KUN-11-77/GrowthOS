@@ -176,7 +176,7 @@ struct BookDetailView: View {
                     .buttonStyle(SecondaryButtonStyle())
                     Spacer()
                     if book.totalUnits == nil {
-                        Text("总量未知：只记录时间或百分比，不猜页数。")
+                        Text("页码未知时只记时间")
                             .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                     }
                 }
@@ -197,8 +197,6 @@ struct BookDetailView: View {
                 DividerLine()
                 PropertyRow(label: "推荐出处", value: book.sourceNote.isEmpty ? "未填写（自己发现也请标明）" : book.sourceNote)
                 PropertyRow(label: "出版社", value: book.publisher.isEmpty ? "—" : book.publisher)
-                Text("推荐来源与推荐人分开保存；未核验的出处不会进入公开推荐。")
-                    .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
             }
         }
     }
@@ -209,7 +207,7 @@ struct BookDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(text: "关联笔记", trailing: "新建") { createReadingNote(book) }
                 if notes.isEmpty {
-                    Text("阅读笔记会与这本书建立对象关联，重命名后关系也不会断。")
+                    Text("与本书关联")
                         .font(Theme.small).foregroundStyle(Theme.tertiaryText)
                 } else {
                     ForEach(notes) { note in
@@ -238,7 +236,7 @@ struct BookDetailView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(text: "阅读记录", trailing: "记录一次") { showSession = true }
                 if sessions.isEmpty {
-                    Text("记录实际阅读时间、关键观点、质疑与应用。")
+                    Text("记录实际阅读与理解")
                         .font(Theme.small).foregroundStyle(Theme.tertiaryText)
                 } else {
                     ForEach(sessions.prefix(12)) { session in

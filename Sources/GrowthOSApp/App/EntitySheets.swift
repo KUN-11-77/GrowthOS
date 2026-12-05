@@ -22,7 +22,7 @@ struct NewTaskSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            SheetHeader(title: "新建任务", subtitle: "任务表示待完成的结果；安排到日历后才成为 TimeBlock。")
+            SheetHeader(title: "新建任务", subtitle: "任务待完成后可安排到日历。")
 
             TextField("任务标题", text: $title)
                 .font(.system(size: 15))
@@ -122,7 +122,7 @@ struct NewEventSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            SheetHeader(title: "新建日程", subtitle: "事件是占用时间的约定，与任务、实际 Activity 分开记录。")
+            SheetHeader(title: "新建日程", subtitle: "事件占用时间，与实际行为分开。")
 
             TextField("日程标题", text: $title)
                 .font(.system(size: 15))

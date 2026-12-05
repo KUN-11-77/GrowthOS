@@ -48,10 +48,6 @@ struct GrowthView: View {
                     Kicker(text: "能力档案")
                     Text("证据与轨迹")
                         .font(.system(size: 30, weight: .regular, design: .serif))
-                    Text("七项能力的证据与轨迹。AI 分析只读，不改记录。")
-                        .font(.system(size: 14))
-                        .foregroundStyle(Theme.secondaryText)
-                        .lineSpacing(3)
                 }
                 Spacer()
                 Button {
@@ -364,7 +360,7 @@ struct AddEvidenceSheet: View {
 
             Spacer()
             HStack {
-                Text("证据不会自动判定能力提升；它只是可复查的事实 + 你的解释。")
+                Text("证据 = 事实 + 你的解释。")
                     .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                 Spacer()
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -406,7 +402,7 @@ struct CreateGoalSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SheetHeader(title: "新建目标", subtitle: "目标有方向、结果描述、起止期与复查日；没有可计量字段时，系统不会显示达成百分比。")
+            SheetHeader(title: "新建目标", subtitle: "没有可计量字段时不显示百分比。")
             TextField("目标标题", text: $title).textFieldStyle(.roundedBorder)
             TextField("方向（为什么做）", text: $direction, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...3)
             TextField("结果描述（如何判断完成）", text: $outcome, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...3)

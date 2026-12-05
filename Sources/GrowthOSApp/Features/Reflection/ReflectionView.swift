@@ -556,15 +556,9 @@ struct NotesWorkspace: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("只读当前记录；建议确认后才写入。")
-                .font(Theme.tiny)
-                .foregroundStyle(Theme.secondaryText)
 
             if !(store.services?.ai.isEnabled ?? false) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("AI 默认关闭；本地规则不联网。")
-                        .font(Theme.small)
-                        .foregroundStyle(Theme.secondaryText)
                     Button("启用本地规则审阅") {
                         store.perform { app in
                             try app.settings.setBool("ai_enabled", true)

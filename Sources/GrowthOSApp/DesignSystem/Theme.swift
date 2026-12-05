@@ -331,3 +331,14 @@ struct FlowLayout: Layout {
         }
     }
 }
+
+struct InfoTip: View {
+    let text: String
+
+    var body: some View {
+        Image(systemName: "info.circle")
+            .font(.system(size: 10))
+            .foregroundStyle(Theme.tertiaryText)
+            .help(text)
+    }
+}

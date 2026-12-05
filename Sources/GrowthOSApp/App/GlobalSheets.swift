@@ -53,7 +53,7 @@ struct QuickCaptureSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            SheetHeader(title: "快速收集", subtitle: "先保存，稍后整理。内容默认进入 Inbox，不自动创建日程。")
+            SheetHeader(title: "快速收集", subtitle: "保存到 Inbox，稍后整理。")
 
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $text)

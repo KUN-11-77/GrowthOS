@@ -23,7 +23,6 @@ struct InsightsView: View {
                     }
                 }
                 periodSummary
-                footnote
             }
             .padding(.horizontal, 36)
             .padding(.vertical, 30)
@@ -46,7 +45,10 @@ struct InsightsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Kicker(text: "积累")
+            HStack(spacing: 6) {
+                Kicker(text: "积累")
+                InfoTip(text: "阅读=实际 Session；文章=笔记；训练=有记录的日期；活动=Activity。")
+            }
             HStack(alignment: .firstTextBaseline) {
                 Text("复利账本")
                     .font(.system(size: 34, weight: .regular, design: .serif))
@@ -55,10 +57,6 @@ struct InsightsView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiaryText)
             }
-            Text("按月累计实际记录；缺失月份保留空白。")
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.secondaryText)
-                .lineSpacing(3)
         }
     }
 
@@ -66,11 +64,6 @@ struct InsightsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("账本还没有开始")
                 .font(.system(size: 26, weight: .regular, design: .serif))
-            Text("还没有记录。先读一次书或练一次，账本会从那里开始。")
-                .font(.system(size: 13.5))
-                .foregroundStyle(Theme.secondaryText)
-                .lineSpacing(4)
-                .frame(maxWidth: 560, alignment: .leading)
             HStack(spacing: 10) {
                 Button("去 Library") { store.route = .library }
                     .buttonStyle(SecondaryButtonStyle())
@@ -263,14 +256,6 @@ struct InsightsView: View {
             }
         }
         .padding(.top, 4)
-    }
-
-    private var footnote: some View {
-        Text("口径：阅读=实际 Session；文章=笔记；训练=有记录的日期；活动=Activity。")
-            .font(.system(size: 10))
-            .foregroundStyle(Theme.tertiaryText)
-            .lineSpacing(2)
-            .padding(.top, 6)
     }
 
     private func openWeeklyReview() {

@@ -185,7 +185,7 @@ struct LibraryView: View {
                     collectionBar
                     if filteredBooks.isEmpty {
                         EmptyStateView(title: store.books.isEmpty ? "书架还是空的" : "没有符合条件的书",
-                                       message: store.books.isEmpty ? "从种子书单开始，或手动添加一本书。" : "调整状态筛选或清除搜索条件。",
+                                       message: store.books.isEmpty ? "添加一本书开始。" : "调整状态筛选或清除搜索条件。",
                                        actionTitle: store.books.isEmpty ? "添加第一本书" : "清除筛选",
                                        action: {
                             if store.books.isEmpty { store.sheet = .newBook } else { statusFilter = nil; collectionID = nil; query = "" }
@@ -285,10 +285,9 @@ struct LibraryView: View {
                     Kicker(text: "精选书单")
                     Text("不同领域的阅读清单")
                         .font(.system(size: 26, weight: .regular, design: .serif))
-                    Text("按人物与领域整理；来源与核验状态见书单内。")
+                    Text("按人物与领域整理。")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.secondaryText)
-                        .lineSpacing(3)
                 }
                 if lists.isEmpty {
                     Text("书单将在数据库升级后生成。")
@@ -399,13 +398,7 @@ struct LibraryView: View {
     private var sources: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Kicker(text: "来源库")
-                    Text("人物、站点与节目。观点与推荐都应能回到原始出处。")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Theme.secondaryText)
-                        .lineSpacing(2)
-                }
+                Kicker(text: "来源库")
                 if !candidates.isEmpty {
                     SectionTitle(text: "待审核候选", trailing: "\(candidates.count) 项")
                     ForEach(candidates) { candidate in
@@ -472,12 +465,7 @@ struct LibraryView: View {
         let dates = grouped.keys.sorted(by: >)
         return ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Kicker(text: "阅读日志")
-                    Text("每次实际阅读的时间、进度与理解。")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Theme.secondaryText)
-                }
+                Kicker(text: "阅读日志")
                 if dates.isEmpty {
                     EmptyStateView(title: "还没有阅读记录", message: "打开一本在读的书，记录一次实际阅读时间与理解。",
                                    actionTitle: "去书架") { tab = .shelf }
@@ -619,7 +607,7 @@ struct AddSourceSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            SheetHeader(title: "添加可信来源", subtitle: "先保存官方站点或节目页；抓取与自动发现属于 Phase 2。")
+            SheetHeader(title: "添加可信来源", subtitle: "保存官方站点或节目页。")
             TextField("名称", text: $name).textFieldStyle(.roundedBorder)
             Picker("类型", selection: $kind) {
                 Text("网站").tag("website")

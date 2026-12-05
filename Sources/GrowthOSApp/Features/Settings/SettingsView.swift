@@ -80,13 +80,14 @@ struct SettingsView: View {
     private var dataCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Text("本地资料库").font(Theme.section)
+                HStack {
+                    Text("本地资料库").font(Theme.section)
+                    InfoTip(text: "数据库、附件与导出都在此目录。")
+                    Spacer()
+                }
                 PropertyRow(label: "位置", value: store.services?.env.root.path ?? "—")
                 PropertyRow(label: "数据库", value: "growthos.sqlite · schema v\(schemaVersion)")
                 PropertyRow(label: "应用版本", value: AppEnvironment.appVersion)
-                Text("数据库、附件与导出都在此目录，可直接备份带走。")
-                    .font(Theme.tiny)
-                    .foregroundStyle(Theme.tertiaryText)
                 HStack(spacing: 8) {
                     Button("在 Finder 中显示") { store.revealDataFolder() }
                         .buttonStyle(SecondaryButtonStyle())
@@ -104,6 +105,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text("备份与恢复").font(Theme.section)
+                    InfoTip(text: "快照含 schema、文件哈希与时间；恢复前会校验。")
                     Spacer()
                     Text("保留最近 \(retention) 份").font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                 }
@@ -116,7 +118,7 @@ struct SettingsView: View {
                         .buttonStyle(SecondaryButtonStyle())
                 }
                 if backups.isEmpty {
-                    Text("还没有备份。首次使用后请立即创建一份，并定期验证。")
+                    Text("还没有备份")
                         .font(Theme.small).foregroundStyle(Theme.secondaryText)
                 } else {
                     VStack(spacing: 2) {
@@ -138,8 +140,6 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Text("快照含 schema、文件哈希与时间；恢复前会先校验。")
-                    .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
             }
         }
     }
@@ -149,12 +149,10 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text("回收站").font(Theme.section)
+                    InfoTip(text: "删除的内容可恢复；彻底删除不可撤销。")
                     Spacer()
                     Text("\(trashItems.count) 项").font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
                 }
-                Text("删除的内容先进入这里，可恢复；彻底删除不可撤销。")
-                    .font(Theme.tiny)
-                    .foregroundStyle(Theme.tertiaryText)
                 if trashItems.isEmpty {
                     Text("没有待恢复的对象")
                         .font(Theme.small)
@@ -201,12 +199,10 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("日程提醒").font(Theme.section)
+                    InfoTip(text: "只提醒设置过提醒的日程；拒绝权限不影响保存。")
                     Spacer()
                     TagChip(text: notificationLabel, color: notificationStatus == .authorized ? Theme.success : Theme.secondaryText)
                 }
-                Text("只提醒设置过提醒的具体日程；拒绝权限不影响保存。")
-                    .font(Theme.tiny)
-                    .foregroundStyle(Theme.tertiaryText)
                 HStack(spacing: 8) {
                     if notificationStatus == .notDetermined || notificationStatus == .denied {
                         Button("请求通知权限") {
@@ -223,9 +219,6 @@ struct SettingsView: View {
                         }
                         .buttonStyle(SecondaryButtonStyle())
                     }
-                    Text("通知权限在系统设置中可随时关闭")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Theme.tertiaryText)
                 }
             }
         }
@@ -249,15 +242,12 @@ struct SettingsView: View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("AI（可选，默认关闭）").font(Theme.section)
+                    Text("AI").font(Theme.section)
+                    InfoTip(text: "只发送你确认的笔记与书目；结果确认后才写入。")
                     Spacer()
                     TagChip(text: aiEnabled ? (aiConsent ? "已启用 · 已授权" : "已启用 · 未授权") : "关闭",
                             color: aiEnabled ? Theme.accent : Theme.secondaryText)
                 }
-                Text("只发送你确认的笔记与书目；结果确认后才写入。")
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondaryText)
-                    .lineSpacing(2)
 
                 Picker("Provider", selection: $provider) {
                     Text("本地规则").tag("local")
@@ -315,9 +305,6 @@ struct SettingsView: View {
                                     .lineLimit(2)
                             }
                         }
-                        Text("发送前会再次确认范围与模型。")
-                            .font(.system(size: 10))
-                            .foregroundStyle(Theme.tertiaryText)
                     }
                 }
 
@@ -362,12 +349,10 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text("Obsidian 同步").font(Theme.section)
+                    InfoTip(text: "单向导出 Markdown；Obsidian 中的修改不会回写。")
                     Spacer()
                     TagChip(text: obsidianEnabled ? "单向导出" : "未启用", color: obsidianEnabled ? Theme.accent : Theme.secondaryText)
                 }
-                Text("单向导出 Markdown；Obsidian 中的修改不会回写。")
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondaryText)
                 HStack(spacing: 8) {
                     Text(obsidianVault.isEmpty ? "尚未选择 Vault" : obsidianVault)
                         .font(.system(size: 11, design: .monospaced))
@@ -403,9 +388,6 @@ struct SettingsView: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                 }
-                Text("阅读笔记会带上书目与 growthos_id。")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.tertiaryText)
             }
         }
     }
@@ -432,7 +414,11 @@ struct SettingsView: View {
     private var maintenanceCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                Text("维护与完整性").font(Theme.section)
+                HStack {
+                    Text("维护与完整性").font(Theme.section)
+                    InfoTip(text: "检查数据库完整性，清理未被引用的附件。")
+                    Spacer()
+                }
                 PropertyRow(label: "孤儿链接", value: "\(orphanLinks) 条")
                 PropertyRow(label: "附件去重", value: "按 SHA-256 内容哈希")
                 HStack(spacing: 8) {

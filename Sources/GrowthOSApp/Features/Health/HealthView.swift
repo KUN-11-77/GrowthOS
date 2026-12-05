@@ -90,7 +90,7 @@ struct HealthView: View {
                 .buttonStyle(SecondaryButtonStyle())
             }
             if store.workouts.isEmpty {
-                EmptyStateView(title: "还没有训练记录", message: "记录类型、时长、主观强度和动作组数；从最近一次训练或模板复制，但不会自动标记完成。",
+                EmptyStateView(title: "还没有训练记录", message: "记录类型、时长与动作组。",
                                actionTitle: "记录第一次训练") { showWorkout = true }
                     .frame(height: 260)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.large))
@@ -165,7 +165,7 @@ struct HealthView: View {
             }
 
             if store.sleepRecords.isEmpty {
-                EmptyStateView(title: "还没有睡眠记录", message: "记录入睡与起床时刻，允许跨午夜；时长由时间计算，也可手动修正并保留原因。",
+                EmptyStateView(title: "还没有睡眠记录", message: "记录入睡与起床时刻。",
                                actionTitle: "记录睡眠") { showSleep = true }
                     .frame(height: 240)
             } else {
@@ -401,7 +401,7 @@ struct AddSleepSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            SheetHeader(title: "记录睡眠", subtitle: "允许跨午夜；记录 18 小时以上会提示检查。缺失夜晚不会被当作 0。")
+            SheetHeader(title: "记录睡眠", subtitle: "允许跨午夜；缺失夜晚不补零。")
 
             Picker("类型", selection: $kind) {
                 Text("夜间睡眠").tag(SleepKind.night)

@@ -12,37 +12,35 @@ struct TodayView: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    header
-                    Hairline().padding(.top, 20)
+                    quoteHero
+                    Hairline().padding(.top, 26)
                     if geo.size.width > 980 {
                         HStack(alignment: .top, spacing: 48) {
-                            VStack(alignment: .leading, spacing: 44) {
+                            VStack(alignment: .leading, spacing: 34) {
                                 focusSection
-                                timelineSection
+                                scheduleSection
                                 completedSection
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                            VStack(alignment: .leading, spacing: 34) {
-                                quoteSection
+                            VStack(alignment: .leading, spacing: 30) {
                                 readingSection
                                 healthSection
                                 reflectionSection
                             }
-                            .frame(width: 288)
+                            .frame(width: 286)
                         }
                         .padding(.top, 30)
                     } else {
-                        VStack(alignment: .leading, spacing: 40) {
+                        VStack(alignment: .leading, spacing: 32) {
                             focusSection
-                            timelineSection
+                            scheduleSection
                             completedSection
-                            quoteSection
                             readingSection
                             healthSection
                             reflectionSection
                         }
-                        .padding(.top, 28)
+                        .padding(.top, 26)
                     }
                 }
                 .padding(.horizontal, 34)
@@ -57,58 +55,80 @@ struct TodayView: View {
         .navigationTitle("Today")
     }
 
-    // MARK: - Header
+    // MARK: - Quote hero
 
-    private var header: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
+    private var quoteHero: some View {
+        let quote = store.todayQuote
+        return TimelineView(.periodic(from: .now, by: 30)) { context in
             let now = context.date
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Kicker(text: "今天 · \(TimeZone.current.identifier)")
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(DateUtils.format(now, format: "M月d日"))
-                                .font(.system(size: 44, weight: .regular, design: .serif))
-                                .foregroundStyle(Theme.primaryText)
-                            Text(DateUtils.format(now, format: "EEEE"))
-                                .font(.system(size: 19, weight: .regular, design: .serif))
-                                .foregroundStyle(Theme.secondaryText)
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Kicker(text: "今日一句")
+                    Text(DateUtils.format(now, format: "M月d日 EEEE"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.secondaryText)
                     Spacer()
-                    VStack(alignment: .trailing, spacing: 3) {
-                        Text(DateUtils.format(now, format: "HH:mm"))
-                            .font(.system(size: 29, weight: .light, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.primaryText)
-                        Text(nextItemLine(now: now))
-                            .font(Theme.small)
+                    Text(DateUtils.format(now, format: "HH:mm"))
+                        .font(.system(size: 22, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                    Text(TimeZone.current.identifier)
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(Theme.tertiaryText)
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(quote.text)
+                        .font(.system(size: 32, weight: .regular, design: .serif))
+                        .foregroundStyle(Theme.primaryText)
+                        .lineSpacing(9)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 900, alignment: .leading)
+                    if let original = quote.original {
+                        Text(original)
+                            .font(.system(size: 13, design: .serif))
+                            .italic()
                             .foregroundStyle(Theme.secondaryText)
-                            .lineLimit(1)
+                            .lineSpacing(3)
+                            .lineLimit(3)
+                            .frame(maxWidth: 780, alignment: .leading)
                     }
+                }
+                .id(quote.id)
+                .transition(.opacity.combined(with: .offset(y: -4)))
+                .animation(.easeInOut(duration: 0.24), value: store.quoteOffset)
+
+                HStack(spacing: 16) {
+                    Text("— \(quote.author) · \(quote.role)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.secondaryText)
+                    Button("换一句") { store.quoteOffset += 1 }
+                        .font(.system(size: 11))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.accent)
+                    Button {
+                        store.perform({ app in
+                            _ = try app.inbox.capture("\(quote.text)\n— \(quote.author)（\(quote.source)）", kind: "text")
+                        }, toast: "已收藏到 Inbox")
+                    } label: {
+                        Image(systemName: "tray.and.arrow.down")
+                            .font(.system(size: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                    .help("收藏到 Inbox")
+                    Spacer()
+                    Text(quote.source)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.tertiaryText)
                 }
             }
         }
     }
 
-    private func nextItemLine(now: Date) -> String {
-        let candidates = store.todayEvents.map { (start: $0.start, end: $0.end, title: $0.event.title) }
-            + store.todayBlocks.map { (start: $0.startAt, end: $0.endAt, title: $0.taskTitle ?? "任务时间块") }
-        guard let next = candidates.filter({ $0.end > now }).min(by: { $0.start < $1.start }) else {
-            return "今天没有已安排的时间块"
-        }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        if next.start <= now {
-            return "正在进行 · \(next.title) 至 \(formatter.string(from: next.end))"
-        }
-        return "下一项 · \(formatter.string(from: next.start)) \(next.title)"
-    }
-
     // MARK: - Focus
 
     private var focusSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Kicker(text: "今日重点")
                 Spacer()
@@ -118,17 +138,14 @@ struct TodayView: View {
             }
 
             if store.focusItems.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("选择今天的三件事")
-                        .font(.system(size: 23, weight: .regular, design: .serif))
+                HStack(alignment: .center, spacing: 10) {
+                    Text("今天最重要的三件事")
+                        .font(.system(size: 18, weight: .regular, design: .serif))
                         .foregroundStyle(Theme.primaryText)
-                    Text("最多三件，按重要程度排序。")
-                        .font(Theme.small)
-                        .foregroundStyle(Theme.secondaryText)
+                    Spacer()
                     focusMenu
-                        .padding(.top, 4)
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 10)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(store.focusItems.enumerated()), id: \.element.id) { index, item in
@@ -141,7 +158,7 @@ struct TodayView: View {
                     }
                 }
                 if store.focusItems.count < 3 && !openCandidates.isEmpty {
-                    focusMenu.padding(.top, 8)
+                    focusMenu.padding(.top, 6)
                 }
             }
         }
@@ -168,11 +185,11 @@ struct TodayView: View {
             Divider()
             Button("新建任务…") { store.sheet = .newTask() }
         } label: {
-            HStack(spacing: 5) {
-                Text("添加重点")
-                Image(systemName: "plus").font(.system(size: 9))
+            HStack(spacing: 4) {
+                Text("添加")
+                Image(systemName: "plus").font(.system(size: 8))
             }
-            .font(Theme.small)
+            .font(.system(size: 11))
             .foregroundStyle(Theme.accent)
         }
         .menuStyle(.borderlessButton)
@@ -181,30 +198,24 @@ struct TodayView: View {
     }
 
     private func focusRow(task: TaskItem, index: Int) -> some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .center, spacing: 12) {
             Text(String(format: "%02d", index + 1))
-                .font(.system(size: 21, weight: .regular, design: .serif))
+                .font(.system(size: 18, weight: .regular, design: .serif))
                 .foregroundStyle(Theme.warning.opacity(0.9))
-                .frame(width: 26, alignment: .leading)
+                .frame(width: 24, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.title)
-                    .font(.system(size: 16, weight: .regular, design: .serif))
+                    .font(.system(size: 15, weight: .regular, design: .serif))
                     .strikethrough(task.isDone)
                     .foregroundStyle(task.isDone ? Theme.tertiaryText : Theme.primaryText)
                     .lineLimit(2)
                 HStack(spacing: 8) {
-                    if let due = task.dueLocalDate {
-                        Text("到期 \(due)")
-                    }
-                    if let estimate = task.estimateMinutes {
-                        Text("预计 \(estimate) 分钟")
-                    }
-                    if task.priority == 2 {
-                        Text("最高")
-                    }
+                    if let due = task.dueLocalDate { Text("到期 \(due)") }
+                    if let estimate = task.estimateMinutes { Text("\(estimate) 分钟") }
+                    if task.priority == 2 { Text("最高") }
                 }
-                .font(.system(size: 11))
+                .font(.system(size: 10))
                 .foregroundStyle(Theme.tertiaryText)
             }
 
@@ -219,7 +230,6 @@ struct TodayView: View {
                         .foregroundStyle(Theme.tertiaryText)
                 }
                 .buttonStyle(.plain)
-                .help("移除重点，任务保留")
             }
 
             EditorialCheckbox(isDone: task.isDone) {
@@ -230,25 +240,24 @@ struct TodayView: View {
                 }
             }
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 2)
+        .padding(.vertical, 10)
         .contentShape(Rectangle())
-        .onHover { hovering in hoveredFocus = hovering ? task.id : nil }
-        .overlay(alignment: .bottom) { Hairline(color: Theme.separator.opacity(0.55)) }
+        .onHover { hoveredFocus = $0 ? task.id : nil }
+        .overlay(alignment: .bottom) { Hairline(color: Theme.separator.opacity(0.5)) }
     }
 
-    // MARK: - Timeline
+    // MARK: - Schedule
 
-    private var timelineSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private var scheduleSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Kicker(text: "今日安排")
                 Text("\(store.todayEvents.count) 日程 · \(store.todayBlocks.count) 时间块")
-                    .font(.system(size: 11))
+                    .font(.system(size: 10.5))
                     .foregroundStyle(Theme.tertiaryText)
                 Spacer()
-                Button("安排时间") { store.route = .calendar }
-                    .font(Theme.small)
+                Button("日历") { store.route = .calendar }
+                    .font(.system(size: 11))
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
             }
@@ -261,15 +270,15 @@ struct TodayView: View {
                     store.inspectorVisible = true
                 }
             }
-            .frame(height: 430)
+            .frame(height: 360)
             Hairline()
-            HStack(spacing: 16) {
+            HStack(spacing: 14) {
                 legend(color: Theme.accent, text: "日程")
-                legend(color: Theme.success, text: "任务时间块")
+                legend(color: Theme.success, text: "时间块")
                 legend(color: Theme.error, text: "冲突")
                 Spacer()
                 Text("时间块只表示计划")
-                    .font(.system(size: 10))
+                    .font(.system(size: 9.5))
                     .foregroundStyle(Theme.tertiaryText)
             }
         }
@@ -278,7 +287,7 @@ struct TodayView: View {
     private func legend(color: Color, text: String) -> some View {
         HStack(spacing: 4) {
             Rectangle().fill(color).frame(width: 7, height: 2)
-            Text(text).font(.system(size: 10)).foregroundStyle(Theme.tertiaryText)
+            Text(text).font(.system(size: 9.5)).foregroundStyle(Theme.tertiaryText)
         }
     }
 
@@ -320,223 +329,114 @@ struct TodayView: View {
         let completed = store.tasks.filter {
             $0.status == .done && ($0.completedAt.map { Calendar.current.isDateInToday($0) } ?? false)
         }
-        return VStack(alignment: .leading, spacing: 0) {
-            DisclosureGroup(isExpanded: $showCompleted) {
-                VStack(spacing: 0) {
-                    ForEach(completed) { task in
-                        HStack(spacing: 10) {
-                            Text("✓")
-                                .font(.system(size: 10))
-                                .foregroundStyle(Theme.success)
-                            Text(task.title)
-                                .font(Theme.small)
-                                .foregroundStyle(Theme.secondaryText)
-                                .strikethrough()
-                            Spacer()
-                            if let completedAt = task.completedAt {
-                                Text(DateUtils.format(completedAt, format: "HH:mm"))
-                                    .font(.system(size: 10, design: .monospaced))
+        return Group {
+            if !completed.isEmpty {
+                DisclosureGroup(isExpanded: $showCompleted) {
+                    VStack(spacing: 0) {
+                        ForEach(completed) { task in
+                            HStack(spacing: 8) {
+                                Text("✓").font(.system(size: 10)).foregroundStyle(Theme.success)
+                                Text(task.title)
+                                    .font(.system(size: 12.5))
                                     .foregroundStyle(Theme.tertiaryText)
+                                    .strikethrough()
+                                Spacer()
                             }
+                            .padding(.vertical, 6)
                         }
-                        .padding(.vertical, 8)
-                        .overlay(alignment: .bottom) { Hairline(color: Theme.separator.opacity(0.4)) }
                     }
-                }
-                .padding(.top, 4)
-            } label: {
-                HStack(spacing: 8) {
-                    Text("今天完成")
-                        .font(Theme.body)
-                        .foregroundStyle(Theme.secondaryText)
-                    Text("\(completed.count)")
-                        .font(.system(size: 10.5, design: .monospaced))
-                        .foregroundStyle(Theme.tertiaryText)
-                    Spacer()
-                    Text("完成不等于按计划投入")
-                        .font(.system(size: 9))
+                } label: {
+                    Text("已完成 \(completed.count)")
+                        .font(.system(size: 11))
                         .foregroundStyle(Theme.tertiaryText)
                 }
+                .accentColor(Theme.tertiaryText)
             }
-            .accentColor(Theme.tertiaryText)
         }
     }
 
     // MARK: - Right rail
 
-    private var quoteSection: some View {
-        let quote = store.todayQuote
-        return VStack(alignment: .leading, spacing: 10) {
-            Kicker(text: "今日一句")
-            VStack(alignment: .leading, spacing: 7) {
-                Text(quote.text)
-                    .font(.system(size: 16, weight: .regular, design: .serif))
-                    .foregroundStyle(Theme.primaryText)
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let original = quote.original {
-                    Text(original)
-                        .font(.system(size: 11.5, design: .serif))
-                        .italic()
-                        .foregroundStyle(Theme.secondaryText)
-                        .lineSpacing(2)
-                        .lineLimit(3)
-                }
-            }
-            .id(quote.id)
-            .transition(.opacity.combined(with: .offset(y: -4)))
-            .animation(.easeInOut(duration: 0.24), value: store.quoteOffset)
-            HStack(spacing: 4) {
-                Text("— \(quote.author) · \(quote.role)")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.secondaryText)
-                Spacer()
-                Button("换一句") {
-                    store.quoteOffset += 1
-                }
-                .font(.system(size: 10.5))
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.accent)
-                Button {
-                    store.perform({ app in
-                        _ = try app.inbox.capture("\(quote.text)\n— \(quote.author)（\(quote.source)）", kind: "text")
-                    }, toast: "已收藏到 Inbox")
-                } label: {
-                    Image(systemName: "tray.and.arrow.down")
-                        .font(.system(size: 10))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.accent)
-                .help("收藏到 Inbox")
-            }
-            Text(quote.source)
-                .font(.system(size: 9.5))
-                .foregroundStyle(Theme.tertiaryText)
-        }
-    }
-
     private var readingSection: some View {
         let reading = store.books.filter { $0.status == .reading }.prefix(2)
-        return VStack(alignment: .leading, spacing: 12) {
-            Kicker(text: "正在读")
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Kicker(text: "正在读")
+                Spacer()
+                Button("书架") { store.route = .library }
+                    .font(.system(size: 10.5))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+            }
             if reading.isEmpty {
-                Text("还没有标记为在读的书。")
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondaryText)
                 Button("添加第一本书") { store.sheet = .newBook }
-                    .font(Theme.small)
+                    .font(.system(size: 12.5))
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
             } else {
                 ForEach(Array(reading)) { book in
                     HStack(alignment: .top, spacing: 10) {
-                        BookCoverView(title: book.title, width: 28, height: 40, image: store.coverImage(for: book))
-                        VStack(alignment: .leading, spacing: 4) {
+                        BookCoverView(title: book.title, width: 26, height: 38, image: store.coverImage(for: book))
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(book.title)
-                                .font(.system(size: 14, weight: .regular, design: .serif))
+                                .font(.system(size: 13, design: .serif))
                                 .lineLimit(2)
                             ProgressBar(value: book.progressFraction ?? 0, tint: Theme.accent, height: 2)
                             Text(book.progressText)
-                                .font(.system(size: 10.5))
+                                .font(.system(size: 9.5))
                                 .foregroundStyle(Theme.tertiaryText)
                         }
                         Spacer(minLength: 0)
-                        Button {
-                            readingBook = book
-                        } label: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 9))
-                                .foregroundStyle(Theme.accent)
-                        }
-                        .buttonStyle(.plain)
                     }
-                    .padding(.bottom, 10)
-                    .overlay(alignment: .bottom) { Hairline(color: Theme.separator.opacity(0.45)) }
-                }
-                HStack {
-                    Text("今日阅读 \(store.todayReadingMinutes) 分钟")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(Theme.tertiaryText)
-                    Spacer()
-                    Button("记录") { readingBook = reading.first }
-                        .font(.system(size: 10.5))
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Theme.accent)
+                    .contentShape(Rectangle())
+                    .onTapGesture { readingBook = book }
                 }
             }
         }
     }
 
     private var healthSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Kicker(text: "身体")
-            if let sleep = store.latestSleep {
-                HStack(alignment: .firstTextBaseline, spacing: 26) {
-                    stat(String(format: "%.1f", sleep.hours), "最近睡眠 / 小时")
-                    stat(sleep.quality.map { "\($0)" } ?? "—", "主观质量 / 5")
-                }
-                Text("\(DateUtils.format(sleep.wakeAt, format: "M月d日")) 起床")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.tertiaryText)
-            } else {
-                Text("尚未记录睡眠。")
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondaryText)
-            }
-            HStack(spacing: 6) {
-                Text(store.todayWorkouts.isEmpty ? "今天还没有训练" : "今天训练 \(store.todayWorkouts.count) 次")
-                    .font(Theme.small)
-                    .foregroundStyle(Theme.secondaryText)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Kicker(text: "身体")
                 Spacer()
-                Button("去记录") { store.route = .health }
-                    .font(.system(size: 9.5))
+                Button("记录") { store.route = .health }
+                    .font(.system(size: 10.5))
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
             }
-        }
-        .padding(.top, 2)
-    }
-
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value)
-                .font(.system(size: 28, weight: .light, design: .serif))
-                .monospacedDigit()
-                .foregroundStyle(Theme.primaryText)
-            Text(label)
-                .font(.system(size: 10.5))
-                .foregroundStyle(Theme.tertiaryText)
+            HStack(spacing: 18) {
+                if let sleep = store.latestSleep {
+                    Text(String(format: "睡眠 %.1f h", sleep.hours))
+                } else {
+                    Text("睡眠 —")
+                }
+                Text(store.todayWorkouts.isEmpty ? "训练 —" : "训练 \(store.todayWorkouts.count) 次")
+            }
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.secondaryText)
         }
     }
 
     private var reflectionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Kicker(text: "今日复盘")
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Kicker(text: "复盘")
+                Spacer()
+                Button(store.todayReflection == nil ? "开始" : "打开") { openDailyReflection() }
+                    .font(.system(size: 10.5))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+            }
             if let reflection = store.todayReflection, !reflectionPreview(reflection).isEmpty {
                 Text(reflectionPreview(reflection))
-                    .font(.system(size: 14.5, design: .serif))
-                    .lineSpacing(5)
-                    .foregroundStyle(Theme.primaryText)
-                    .lineLimit(6)
-                Button("继续写") { openDailyReflection() }
-                    .font(Theme.small)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.accent)
-            } else {
-                Text("今天的复盘")
-                    .font(.system(size: 21, weight: .regular, design: .serif))
-                    .foregroundStyle(Theme.primaryText)
-                Text("记录完成、阻碍和明天的一个调整。")
-                    .font(.system(size: 13.5))
+                    .font(.system(size: 12.5))
                     .foregroundStyle(Theme.secondaryText)
-                    .lineSpacing(4)
-                Button("写今日复盘") { openDailyReflection() }
-                    .font(Theme.small)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.accent)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(Theme.accent.opacity(0.35)).frame(height: 1).offset(y: 2)
-                    }
+                    .lineLimit(3)
+            } else {
+                Text("今天还没有复盘")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -549,8 +449,8 @@ struct TodayView: View {
                 !line.isEmpty && line != "-" && !line.hasPrefix("## ") &&
                 !["今天值得保留的", "主要阻碍", "明天的一个调整"].contains(line)
             }
-            .prefix(6)
-            .joined(separator: "\n")
+            .prefix(3)
+            .joined(separator: " ")
     }
 
     private func openDailyReflection() {
