@@ -22,6 +22,7 @@ struct LibraryView: View {
     @State private var viewMode: BookViewMode = .grid
     @State private var query = ""
     @State private var candidates: [DiscoveryCandidate] = []
+    @State private var allSessions: [ReadingSession] = []
     @State private var showAddSource = false
 
     var body: some View {
@@ -60,6 +61,7 @@ struct LibraryView: View {
     private func loadAuxiliary() {
         guard let services = store.services else { return }
         candidates = services.library.discoveryCandidates()
+        allSessions = services.library.recentSessions(limit: 120)
     }
 
     // MARK: Top bar
