@@ -142,6 +142,9 @@ final class AppStore: ObservableObject {
             }
             refresh()
             runDailyBackupIfNeeded()
+            if CommandLine.arguments.contains("-syncObsidian") {
+                syncAllToObsidian()
+            }
             if let index = CommandLine.arguments.firstIndex(of: "-route"),
                index + 1 < CommandLine.arguments.count,
                let requested = AppRoute(rawValue: CommandLine.arguments[index + 1]) {
@@ -349,8 +352,8 @@ final class AppStore: ObservableObject {
     }
 
     var obsidianFolder: String {
-        let value = UserDefaults.standard.string(forKey: "obsidian_folder") ?? "GrowthOS"
-        return value.isEmpty ? "GrowthOS" : value
+        if let value = UserDefaults.standard.object(forKey: "obsidian_folder") as? String { return value }
+        return "GrowthOS"
     }
 
     func linkedBook(for note: Note) -> Book? {
@@ -381,7 +384,7 @@ final class AppStore: ObservableObject {
         }
         var count = 0
         do {
-            for note in services.reflection.notes(limit: 5000) where [.readingNote, .thinkingNote, .article, .freeform].contains(note.kind) {
+            for note in services.reflection.notes(limit: 5000) {
                 _ = try ObsidianExporter.export(note: note, book: linkedBook(for: note), vaultURL: vault, folder: obsidianFolder)
                 count += 1
             }

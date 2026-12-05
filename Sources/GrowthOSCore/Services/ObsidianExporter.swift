@@ -49,8 +49,8 @@ public enum ObsidianExporter {
     @discardableResult
     public static func export(note: Note, book: Book?, vaultURL: URL, folder: String) throws -> URL {
         let sub = folderName(for: note.kind)
-        let directory = vaultURL.appendingPathComponent(folder, isDirectory: true)
-            .appendingPathComponent(sub, isDirectory: true)
+        let base = folder.isEmpty ? vaultURL : vaultURL.appendingPathComponent(folder, isDirectory: true)
+        let directory = base.appendingPathComponent(sub, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         var file = directory.appendingPathComponent("\(safeName(note.displayTitle)).md")
