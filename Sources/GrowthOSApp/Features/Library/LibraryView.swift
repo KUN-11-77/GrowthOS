@@ -103,29 +103,7 @@ struct LibraryView: View {
                 .padding(.vertical, 4)
                 .background(Theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 6))
 
-                Menu {
-                    Button("全部状态") { statusFilter = nil }
-                    Divider()
-                    ForEach(BookStatus.allCases, id: \.self) { status in
-                        Button(status.label) { statusFilter = status }
-                    }
-                } label: {
-                    Label(statusFilter?.label ?? "全部状态", systemImage: "line.3.horizontal.decrease.circle")
-                        .font(Theme.small)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-
-                Menu {
-                    Button("全部语言") { languageFilter = nil }
-                    Button("中文") { languageFilter = "zh" }
-                    Button("English") { languageFilter = "en" }
-                } label: {
-                    Text(languageFilter == "zh" ? "中文" : (languageFilter == "en" ? "English" : "全部语言"))
-                        .font(Theme.small)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
+                filterMenu
 
                 Picker("", selection: $viewMode) {
                     Image(systemName: "square.grid.2x2").tag(BookViewMode.grid)
@@ -151,6 +129,45 @@ struct LibraryView: View {
         .padding(.horizontal, Theme.Spacing.md)
         .padding(.vertical, 10)
         .background(Theme.surface)
+    }
+
+    private var activeFilterCount: Int {
+        (statusFilter == nil ? 0 : 1) + (languageFilter == nil ? 0 : 1) + (collectionID == nil ? 0 : 1)
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            Section("状态") {
+                Button("全部") { statusFilter = nil }
+                ForEach(BookStatus.allCases, id: \.self) { status in
+                    Button(status.label) { statusFilter = status }
+                }
+            }
+            Section("语言") {
+                Button("全部") { languageFilter = nil }
+                Button("中文") { languageFilter = "zh" }
+                Button("English") { languageFilter = "en" }
+            }
+            Section("主题") {
+                Button("全部") { collectionID = nil }
+                ForEach(store.collections.filter { !$0.isCurated }) { collection in
+                    Button("\(collection.name) · \(collection.bookCount)") { collectionID = collection.id }
+                }
+            }
+            if activeFilterCount > 0 {
+                Divider()
+                Button("清除筛选") {
+                    statusFilter = nil
+                    languageFilter = nil
+                    collectionID = nil
+                }
+            }
+        } label: {
+            Label(activeFilterCount == 0 ? "筛选" : "筛选 \(activeFilterCount)", systemImage: "line.3.horizontal.decrease.circle")
+                .font(Theme.small)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
     }
 
     private var filteredBooks: [Book] {
@@ -182,7 +199,6 @@ struct LibraryView: View {
                 BookDetailView(bookID: bookID)
             } else {
                 VStack(spacing: 0) {
-                    collectionBar
                     if filteredBooks.isEmpty {
                         EmptyStateView(title: store.books.isEmpty ? "书架还是空的" : "没有符合条件的书",
                                        message: store.books.isEmpty ? "添加一本书开始。" : "调整状态筛选或清除搜索条件。",
@@ -218,42 +234,6 @@ struct LibraryView: View {
                 }
             }
         }
-    }
-
-    private var collectionBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                chip("全部", active: collectionID == nil) { collectionID = nil }
-                ForEach(store.collections.filter { !$0.isCurated }) { collection in
-                    chip("\(collection.name) · \(collection.bookCount)", active: collectionID == collection.id) {
-                        collectionID = collection.id
-                    }
-                }
-                if store.collections.isEmpty {
-                    Text("在添加书籍后创建主题书架")
-                        .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
-                }
-            }
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.vertical, 8)
-        }
-        .background(Theme.surface.opacity(0.5))
-    }
-
-    private func chip(_ text: String, active: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(text)
-                .font(.system(size: 11.5))
-                .foregroundStyle(active ? Theme.primaryText : Theme.secondaryText)
-                .padding(.vertical, 4)
-                .overlay(alignment: .bottom) {
-                    Rectangle()
-                        .fill(active ? Theme.accent : Color.clear)
-                        .frame(height: 1)
-                        .offset(y: 2)
-                }
-        }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
