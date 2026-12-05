@@ -1,0 +1,499 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+import GrowthOSCore
+
+struct NewTaskSheet: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    var prefill: String = ""
+
+    @State private var title: String
+    @State private var hasDue = false
+    @State private var due = Date()
+    @State private var priority = 0
+    @State private var estimate = 0
+    @State private var goalID: String?
+
+    init(prefill: String = "") {
+        self.prefill = prefill
+        _title = State(initialValue: prefill)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            SheetHeader(title: "新建任务", subtitle: "任务表示待完成的结果；安排到日历后才成为 TimeBlock。")
+
+            TextField("任务标题", text: $title)
+                .font(.system(size: 15))
+                .textFieldStyle(.roundedBorder)
+                .onSubmit(save)
+
+            HStack(spacing: Theme.Spacing.md) {
+                Toggle("设置到期日", isOn: $hasDue)
+                if hasDue {
+                    DatePicker("", selection: $due, displayedComponents: .date)
+                        .labelsHidden()
+                }
+            }
+
+            HStack(spacing: Theme.Spacing.md) {
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel(text: "优先级")
+                    Picker("", selection: $priority) {
+                        Text("普通").tag(0)
+                        Text("重要").tag(1)
+                        Text("最高").tag(2)
+                    }
+                    .labelsHidden()
+                    .frame(width: 110)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel(text: "预计时长")
+                    HStack {
+                        Stepper("\(estimate == 0 ? "未设置" : "\(estimate) 分钟")", value: $estimate, in: 0...480, step: 15)
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                FieldLabel(text: "关联目标")
+                Picker("", selection: $goalID) {
+                    Text("无").tag(String?.none)
+                    ForEach(store.goals) { goal in
+                        Text(goal.title).tag(String?.some(goal.id))
+                    }
+                }
+                .labelsHidden()
+                .frame(maxWidth: 320)
+            }
+
+            Spacer()
+
+            HStack {
+                Spacer()
+                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("创建任务", action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(Theme.Spacing.lg)
+        .frame(width: 540, height: 440)
+    }
+
+    private func save() {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let dueString = hasDue ? LocalDate(date: due, zone: .current).value : nil
+        let estimateValue = estimate > 0 ? estimate : nil
+        store.perform({ app in
+            _ = try app.tasks.create(title: trimmed, dueLocalDate: dueString, priority: priority,
+                                     estimateMinutes: estimateValue, goalID: goalID)
+        }, toast: "任务已创建")
+        store.sheet = nil
+        dismiss()
+    }
+}
+
+struct NewEventSheet: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    var initialStart: Date?
+
+    @State private var title = ""
+    @State private var allDay = false
+    @State private var start: Date
+    @State private var end: Date
+    @State private var recurrence = "none"
+    @State private var endMode = "never"
+    @State private var count = 10
+    @State private var until = Date().addingTimeInterval(90 * 86400)
+    @State private var reminder = 0
+
+    init(initialStart: Date? = nil) {
+        self.initialStart = initialStart
+        let base = initialStart ?? Date().addingTimeInterval(3600)
+        let rounded = Calendar.current.date(bySetting: .minute, value: 0, of: base) ?? base
+        _start = State(initialValue: rounded)
+        _end = State(initialValue: rounded.addingTimeInterval(3600))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            SheetHeader(title: "新建日程", subtitle: "事件是占用时间的约定，与任务、实际 Activity 分开记录。")
+
+            TextField("日程标题", text: $title)
+                .font(.system(size: 15))
+                .textFieldStyle(.roundedBorder)
+
+            Toggle("全天事件", isOn: $allDay)
+
+            if allDay {
+                DatePicker("开始日期", selection: $start, displayedComponents: .date)
+                DatePicker("结束日期（含）", selection: $end, displayedComponents: .date)
+            } else {
+                DatePicker("开始", selection: $start, displayedComponents: [.date, .hourAndMinute])
+                DatePicker("结束", selection: $end, displayedComponents: [.date, .hourAndMinute])
+                if end <= start {
+                    Text("结束时间必须晚于开始时间").font(Theme.tiny).foregroundStyle(Theme.error)
+                }
+            }
+
+            HStack(spacing: Theme.Spacing.md) {
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel(text: "重复")
+                    Picker("", selection: $recurrence) {
+                        Text("不重复").tag("none")
+                        Text("每天").tag("daily")
+                        Text("每周").tag("weekly")
+                        Text("每月").tag("monthly")
+                        Text("每年").tag("yearly")
+                    }
+                    .labelsHidden()
+                    .frame(width: 120)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    FieldLabel(text: "提醒")
+                    Picker("", selection: $reminder) {
+                        Text("无").tag(0)
+                        Text("提前 5 分钟").tag(5)
+                        Text("提前 15 分钟").tag(15)
+                        Text("提前 30 分钟").tag(30)
+                        Text("提前 1 小时").tag(60)
+                    }
+                    .labelsHidden()
+                    .frame(width: 150)
+                }
+            }
+
+            if recurrence != "none" {
+                HStack(spacing: Theme.Spacing.md) {
+                    Picker("", selection: $endMode) {
+                        Text("永不结束").tag("never")
+                        Text("重复 N 次").tag("count")
+                        Text("截止日期").tag("until")
+                    }
+                    .labelsHidden()
+                    .frame(width: 140)
+                    if endMode == "count" {
+                        Stepper("\(count) 次", value: $count, in: 1...365)
+                    }
+                    if endMode == "until" {
+                        DatePicker("", selection: $until, displayedComponents: .date)
+                            .labelsHidden()
+                    }
+                }
+            }
+
+            Text(allDay ? "全天事件按当地日期区间保存，不使用 UTC 24 小时。" : "重复事件按墙钟时间展开；跨 DST 不漂移。")
+                .font(Theme.tiny)
+                .foregroundStyle(Theme.tertiaryText)
+
+            Spacer()
+
+            HStack {
+                Spacer()
+                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("创建日程", action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (!allDay && end <= start))
+            }
+        }
+        .padding(Theme.Spacing.lg)
+        .frame(width: 580, height: 560)
+    }
+
+    private func rule() -> String? {
+        guard recurrence != "none" else { return nil }
+        let zone = TimeZone.current
+        let weekday = Calendar.current.component(.weekday, from: start)
+        let symbols = [1: "SU", 2: "MO", 3: "TU", 4: "WE", 5: "TH", 6: "FR", 7: "SA"]
+        var parts = ["FREQ=\(recurrence.uppercased())"]
+        if recurrence == "weekly", let symbol = symbols[weekday] {
+            parts.append("BYDAY=\(symbol)")
+        }
+        if recurrence == "monthly" {
+            parts.append("BYMONTHDAY=\(Calendar.current.component(.day, from: start))")
+        }
+        if endMode == "count" {
+            parts.append("COUNT=\(count)")
+        }
+        if endMode == "until" {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.timeZone = DateUtils.utc
+            f.dateFormat = "yyyyMMdd'T'HHmmss'Z'"
+            let endOfDay = Calendar.current.date(bySettingHour: 23, minute: 59, second: 59, of: until) ?? until
+            parts.append("UNTIL=\(f.string(from: endOfDay))")
+        }
+        return parts.joined(separator: ";")
+    }
+
+    private func save() {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var startAt = start
+        var endAt = end
+        if allDay {
+            startAt = Calendar.current.startOfDay(for: start)
+            endAt = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: end)) ?? end
+        }
+        let rule = rule()
+        store.perform({ app in
+            _ = try app.calendar.createEvent(title: trimmed, start: startAt, end: endAt, allDay: allDay,
+                                             zoneID: TimeZone.current.identifier, recurrenceRule: rule,
+                                             reminderMinutes: reminder == 0 ? nil : reminder)
+        }, toast: "日程已创建")
+        store.sheet = nil
+        dismiss()
+    }
+}
+
+struct NewNoteSheet: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    let kind: NoteKind
+
+    @State private var title = ""
+    @State private var selectedKind: NoteKind
+    @State private var withTemplate = true
+
+    private static let allowed: [NoteKind] = [.freeform, .thinkingNote, .readingNote, .article, .dailyReflection]
+
+    init(kind: NoteKind) {
+        self.kind = kind
+        _selectedKind = State(initialValue: Self.allowed.contains(kind) ? kind : .freeform)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            SheetHeader(title: "新建笔记", subtitle: "Markdown 正文；打开后自动保存，关闭前立即落盘。")
+
+            TextField("标题（可留空）", text: $title)
+                .font(.system(size: 15))
+                .textFieldStyle(.roundedBorder)
+
+            Picker("类型", selection: $selectedKind) {
+                ForEach(Self.allowed, id: \.self) { kind in
+                    Text(kind.label).tag(kind)
+                }
+            }
+            .frame(width: 260)
+            .onChange(of: selectedKind) { _, _ in
+                withTemplate = !ReflectionTemplate.prompt(for: selectedKind).isEmpty
+            }
+
+            Toggle("使用模板引导", isOn: $withTemplate)
+                .disabled(ReflectionTemplate.prompt(for: selectedKind).isEmpty)
+
+            Spacer()
+
+            HStack {
+                Spacer()
+                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("创建并开始写", action: create)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .keyboardShortcut(.return, modifiers: .command)
+            }
+        }
+        .padding(Theme.Spacing.lg)
+        .frame(width: 540, height: 340)
+    }
+
+    private func create() {
+        let body = withTemplate ? ReflectionTemplate.prompt(for: selectedKind) : ""
+        let created = store.performValue { app in
+            try app.reflection.createNote(kind: selectedKind, title: title, body: body)
+        }
+        if let created {
+            store.route = .reflection
+            store.selectedNoteID = created.id
+            store.sheet = nil
+            dismiss()
+        }
+    }
+}
+
+struct NewBookSheet: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var title = ""
+    @State private var authors = ""
+    @State private var isbn = ""
+    @State private var pages = ""
+    @State private var status: BookStatus = .want
+    @State private var reason = ""
+    @State private var sourceNote = ""
+    @State private var coverData: Data?
+    @State private var coverPreview: NSImage?
+    @State private var coverMime = "image/jpeg"
+    @State private var duplicate: LibraryService.DuplicateMatch?
+
+    private var isbnValid: Bool? {
+        let trimmed = isbn.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return ISBN.isValid(trimmed)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            SheetHeader(title: "添加书籍", subtitle: "书籍只保存元数据与笔记，不默认存全文。无网络时可手填。")
+
+            Grid(alignment: .leading, horizontalSpacing: Theme.Spacing.md, verticalSpacing: Theme.Spacing.sm) {
+                GridRow {
+                    FieldLabel(text: "书名")
+                    TextField("必填", text: $title).textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    FieldLabel(text: "作者")
+                    TextField("多人用逗号分隔", text: $authors).textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    FieldLabel(text: "ISBN-13")
+                    HStack {
+                        TextField("可含连字符", text: $isbn).textFieldStyle(.roundedBorder)
+                        if let isbnValid {
+                            Image(systemName: isbnValid ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                .foregroundStyle(isbnValid ? Theme.success : Theme.error)
+                        }
+                    }
+                }
+                GridRow {
+                    FieldLabel(text: "封面")
+                    HStack(spacing: 10) {
+                        BookCoverView(title: title.isEmpty ? "封面" : title, width: 34, height: 48, image: coverPreview)
+                        Button("选择图片…") { chooseCover() }
+                            .buttonStyle(SecondaryButtonStyle())
+                        if coverData != nil {
+                            Button("移除") {
+                                coverData = nil
+                                coverPreview = nil
+                            }
+                            .buttonStyle(.plain)
+                            .font(Theme.tiny)
+                            .foregroundStyle(Theme.secondaryText)
+                        }
+                        Text("PNG / JPEG，本地保存")
+                            .font(Theme.tiny)
+                            .foregroundStyle(Theme.tertiaryText)
+                    }
+                }
+                GridRow {
+                    FieldLabel(text: "总页数")
+                    TextField("可留空；页数未知时只记录时间", text: $pages).textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    FieldLabel(text: "状态")
+                    Picker("", selection: $status) {
+                        ForEach(BookStatus.allCases, id: \.self) { status in
+                            Text(status.label).tag(status)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 140)
+                }
+                GridRow {
+                    FieldLabel(text: "为什么读")
+                    TextField("阅读目的（选填）", text: $reason).textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    FieldLabel(text: "推荐出处")
+                    TextField("无来源可写「自己发现」，不要伪填", text: $sourceNote).textFieldStyle(.roundedBorder)
+                }
+            }
+
+            if let duplicate {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("发现重复：\(duplicate.reason) · 《\(duplicate.title)》")
+                        .font(Theme.small)
+                        .foregroundStyle(Theme.warning)
+                    HStack {
+                        Button("合并到已有书籍") { add(decision: .merge) }
+                            .buttonStyle(PrimaryButtonStyle())
+                        if duplicate.reason != "相同 ISBN" {
+                            Button("仍然新增") { add(decision: .createAnyway) }
+                                .buttonStyle(SecondaryButtonStyle())
+                        }
+                        Button("返回修改") { self.duplicate = nil }
+                            .buttonStyle(.plain)
+                            .font(Theme.small)
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                }
+                .padding(10)
+                .background(Theme.warning.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+            }
+
+            Spacer()
+
+            HStack {
+                Spacer()
+                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("添加书籍") { attemptAdd() }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isbnValid == false)
+            }
+        }
+        .padding(Theme.Spacing.lg)
+        .frame(width: 640, height: 580)
+    }
+
+    private func candidate() -> BookCandidate {
+        let authorList = authors.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return BookCandidate(
+            title: title,
+            isbn: isbn.trimmingCharacters(in: .whitespaces).isEmpty ? nil : isbn,
+            authors: authorList,
+            readingReason: reason,
+            sourceNote: sourceNote,
+            status: status,
+            totalUnits: Double(pages.trimmingCharacters(in: .whitespaces)),
+            progressUnit: .page
+        )
+    }
+
+    private func attemptAdd() {
+        guard let services = store.services else { return }
+        if let match = services.library.findDuplicate(candidate()) {
+            duplicate = match
+            return
+        }
+        add(decision: .createAnyway)
+    }
+
+    private func chooseCover() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.prompt = "选择封面"
+        guard panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) else { return }
+        coverData = data
+        coverMime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "image/jpeg"
+        coverPreview = NSImage(data: data)
+    }
+
+    private func add(decision: DuplicateDecision) {
+        let book = store.performValue { app -> Book in
+            let created = try app.library.add(candidate(), duplicateDecision: decision)
+            if let coverData {
+                let record = try app.attachments.save(data: coverData, mime: coverMime)
+                try app.library.setCover(created.id, attachmentID: record.id)
+                store.invalidateCoverCache()
+                return try app.library.book(created.id)
+            }
+            return created
+        }
+        if let book {
+            store.route = .library
+            store.selectedBookID = book.id
+            store.sheet = nil
+            dismiss()
+        }
+    }
+}

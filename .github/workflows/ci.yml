@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Acceptance tests
+        run: swift run growthos-tests
+      - name: Bundle app
+        run: ./scripts/build-app.sh debug
+      - name: Smoke check bundle
+        run: |
+          test -x dist/GrowthOS.app/Contents/MacOS/GrowthOS
+          test -f dist/GrowthOS.app/Contents/Resources/AppIcon.icns
+          test -d dist/GrowthOS.app/Contents/Resources/Covers

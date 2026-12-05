@@ -1,0 +1,16 @@
+.DS_Store
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+dist/
+out/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+data/
+*.bak
+.DS_Store
+
+build/
