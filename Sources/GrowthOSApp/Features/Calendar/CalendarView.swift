@@ -18,7 +18,7 @@ struct CalendarView: View {
     @State private var selectedDay = Date()
     @State private var occurrences: [EventOccurrence] = []
     @State private var blocks: [TimeBlock] = []
-    @State private var showTaskPanel = true
+    @State private var showTaskPanel = false
 
     private let hourHeight: CGFloat = 44
     private let startHour = 6

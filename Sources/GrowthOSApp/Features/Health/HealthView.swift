@@ -20,6 +20,15 @@ struct HealthView: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text("身体").font(Theme.serifDisplay)
+                            InfoTip(text: "只显示记录与趋势，不提供医学诊断。")
+                        }
+                        Text("训练、睡眠与精力")
+                            .font(Theme.caption)
+                            .foregroundStyle(Theme.secondaryText)
+                    }
                     summary
                     if geo.size.width > 1000 {
                         HStack(alignment: .top, spacing: Theme.Spacing.lg) {
@@ -32,9 +41,6 @@ struct HealthView: View {
                             sleepColumn
                         }
                     }
-                    Text("只显示记录与趋势，不提供医学诊断。")
-                        .font(Theme.tiny)
-                        .foregroundStyle(Theme.tertiaryText)
                 }
                 .padding(Theme.Spacing.lg)
                 .frame(maxWidth: 1200)
@@ -69,10 +75,10 @@ struct HealthView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(Theme.tiny).foregroundStyle(Theme.secondaryText)
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
-                    Text(value).font(.system(size: 24, weight: .semibold, design: .rounded)).monospacedDigit()
+                    Text(value).font(.system(size: 26, weight: .semibold)).monospacedDigit()
                     Text(unit).font(Theme.tiny).foregroundStyle(Theme.secondaryText)
                 }
-                Text(note).font(.system(size: 10.5)).foregroundStyle(Theme.tertiaryText).lineLimit(1)
+                Text(note).font(Theme.caption).foregroundStyle(Theme.tertiaryText).lineLimit(1)
             }
         }
     }

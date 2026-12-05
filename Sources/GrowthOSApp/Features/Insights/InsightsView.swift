@@ -20,9 +20,9 @@ struct InsightsView: View {
                         cumulativeChart(report)
                         ledger(report)
                         consistency(report)
+                        periodSummary
                     }
                 }
-                periodSummary
             }
             .padding(.horizontal, 36)
             .padding(.vertical, 30)
@@ -64,6 +64,9 @@ struct InsightsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("账本还没有开始")
                 .font(.system(size: 26, weight: .regular, design: .serif))
+            Text("从一次阅读或训练开始。")
+                .font(.system(size: 13.5))
+                .foregroundStyle(Theme.secondaryText)
             HStack(spacing: 10) {
                 Button("去 Library") { store.route = .library }
                     .buttonStyle(SecondaryButtonStyle())
