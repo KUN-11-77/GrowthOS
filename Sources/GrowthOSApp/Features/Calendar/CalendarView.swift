@@ -20,7 +20,8 @@ struct CalendarView: View {
     @State private var blocks: [TimeBlock] = []
     @State private var showTaskPanel = false
 
-    private let hourHeight: CGFloat = 44
+    @State private var hourHeight: CGFloat = 44
+    @State private var zoomBase: CGFloat = 44
     private let startHour = 6
     private let endHour = 24
 
@@ -85,8 +86,21 @@ struct CalendarView: View {
             Text(rangeTitle)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Theme.primaryText)
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.leading, 4)
             Spacer()
+            Menu {
+                Button("紧凑") { setZoom(30) }
+                Button("标准") { setZoom(44) }
+                Button("宽松") { setZoom(60) }
+            } label: {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 11))
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("缩放时间轴，也可双指缩放")
             Picker("", selection: $mode) {
                 ForEach(CalendarMode.allCases, id: \.self) { mode in
                     Text(mode.rawValue).tag(mode)
@@ -103,6 +117,13 @@ struct CalendarView: View {
         }
         .padding(.horizontal, Theme.Spacing.md)
         .padding(.vertical, 10)
+    }
+
+    private func setZoom(_ value: CGFloat) {
+        withAnimation(.easeOut(duration: 0.15)) {
+            hourHeight = value
+            zoomBase = value
+        }
     }
 
     private var rangeTitle: String {
@@ -200,6 +221,15 @@ struct CalendarView: View {
                         proxy.scrollTo("hour-\(hour)", anchor: .top)
                     }
                 }
+                .simultaneousGesture(
+                    MagnificationGesture()
+                        .onChanged { value in
+                            hourHeight = min(84, max(28, zoomBase * value))
+                        }
+                        .onEnded { _ in
+                            zoomBase = hourHeight
+                        }
+                )
             }
         }
     }
@@ -252,7 +282,7 @@ struct CalendarView: View {
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 3))
+                            .background((EventCategory(rawValue: occurrence.event.category ?? "") ?? EventCategory.infer(occurrence.event.title)).color.opacity(0.14), in: RoundedRectangle(cornerRadius: 3))
                             .onTapGesture {
                                 store.selectedOccurrence = occurrence
                                 store.inspectorVisible = true
@@ -342,6 +372,7 @@ struct CalendarView: View {
         let end: Date
         let isBlock: Bool
         let conflict: Bool
+        let category: EventCategory
         let occurrence: EventOccurrence?
         let block: TimeBlock?
         var version: Int
@@ -359,13 +390,14 @@ struct CalendarView: View {
             let conflict = events.contains { other in
                 other.id != event.id && DateUtils.overlaps(event.start, event.end, other.start, other.end)
             }
+            let category = EventCategory(rawValue: event.event.category ?? "") ?? EventCategory.infer(event.event.title)
             entries.append(CalendarEntry(id: event.id, title: event.event.title, start: event.start, end: event.end,
-                                         isBlock: false, conflict: conflict, occurrence: event, block: nil, version: 0))
+                                         isBlock: false, conflict: conflict, category: category, occurrence: event, block: nil, version: 0))
         }
         for block in blocks {
             let conflict = events.contains { DateUtils.overlaps(block.startAt, block.endAt, $0.start, $0.end) }
             entries.append(CalendarEntry(id: block.id, title: block.taskTitle ?? "任务时间块", start: block.startAt, end: block.endAt,
-                                         isBlock: true, conflict: conflict, occurrence: nil, block: block, version: block.version))
+                                         isBlock: true, conflict: conflict, category: .other, occurrence: nil, block: block, version: block.version))
         }
         let sorted = entries.sorted { $0.start < $1.start }
         var result: [LayoutItem] = []
@@ -494,7 +526,7 @@ struct CalendarView: View {
             }
             ForEach(dayEvents.prefix(2)) { occurrence in
                 HStack(spacing: 3) {
-                    Circle().fill(Theme.accent).frame(width: 4, height: 4)
+                    Circle().fill((EventCategory(rawValue: occurrence.event.category ?? "") ?? EventCategory.infer(occurrence.event.title)).color).frame(width: 4, height: 4)
                     Text(occurrence.event.title).font(.system(size: 9)).lineLimit(1)
                 }
                 .foregroundStyle(Theme.secondaryText)
@@ -550,7 +582,7 @@ struct CalendarView: View {
                                             .font(.system(size: 11, design: .monospaced))
                                             .foregroundStyle(Theme.secondaryText)
                                             .frame(width: 44, alignment: .leading)
-                                        Circle().fill(Theme.accent).frame(width: 5, height: 5)
+                                        Circle().fill((EventCategory(rawValue: occurrence.event.category ?? "") ?? EventCategory.infer(occurrence.event.title)).color).frame(width: 5, height: 5)
                                         Text(occurrence.event.title).font(Theme.body)
                                         Spacer()
                                         if occurrence.event.isRecurring {
@@ -639,6 +671,10 @@ struct TimelineEntryView: View {
     @State private var dragOffset: CGSize = .zero
     @State private var resizing = false
 
+    private var entryColor: Color {
+        entry.isBlock ? Theme.success : entry.category.color
+    }
+
     var body: some View {
         let displayStart = max(entry.start, gridStart)
         let displayEnd = min(entry.end, dayEnd)
@@ -687,16 +723,16 @@ struct TimelineEntryView: View {
             .padding(.horizontal, 5)
             .padding(.vertical, 3)
             .frame(width: width, height: height, alignment: .topLeading)
-            .background((entry.isBlock ? Theme.success : Theme.accent).opacity(entry.conflict ? 0.2 : 0.12),
+            .background(entryColor.opacity(entry.conflict ? 0.2 : 0.12),
                         in: RoundedRectangle(cornerRadius: 5))
             .overlay(alignment: .leading) {
-                Rectangle().fill(entry.conflict ? Theme.error : (entry.isBlock ? Theme.success : Theme.accent))
+                Rectangle().fill(entry.conflict ? Theme.error : entryColor)
                     .frame(width: 2.5)
                     .clipShape(RoundedRectangle(cornerRadius: 2))
             }
             .overlay(
                 RoundedRectangle(cornerRadius: 5)
-                    .stroke(entry.conflict ? Theme.error.opacity(0.65) : (entry.isBlock ? Theme.success.opacity(0.25) : Theme.accent.opacity(0.25)), lineWidth: 1)
+                    .stroke(entry.conflict ? Theme.error.opacity(0.65) : entryColor.opacity(0.25), lineWidth: 1)
             )
             .contentShape(Rectangle())
             .offset(x: CGFloat(column) * width + dragOffset.width,

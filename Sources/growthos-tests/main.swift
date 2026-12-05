@@ -615,6 +615,20 @@ test("外部 AI 建议仍只以 Suggestion 保存") {
     }
 }
 
+
+test("日程分类：本地智能识别与持久化") {
+    try withApp { app in
+        try expect(EventCategory.infer("项目会议") == .work, "会议未识别为工作")
+        try expect(EventCategory.infer("健身训练") == .health, "训练未识别为健康")
+        try expect(EventCategory.infer("阅读论文") == .study, "论文未识别为学习")
+        let start = Date().addingTimeInterval(3600)
+        let event = try app.calendar.createEvent(title: "项目会议", start: start, end: start.addingTimeInterval(1800),
+                                                 category: EventCategory.work.rawValue)
+        let loaded = try app.calendar.event(event.id)
+        try expect(loaded.category == "work", "日程分类未持久化")
+    }
+}
+
 // MARK: 汇总
 
 print("\n结果：\(passed) 通过，\(failed) 失败")

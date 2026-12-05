@@ -111,6 +111,10 @@ struct NewEventSheet: View {
     @State private var count = 10
     @State private var until = Date().addingTimeInterval(90 * 86400)
     @State private var reminder = 0
+    @State private var category: EventCategory = .other
+    @State private var categoryEdited = false
+    @State private var showAIConsent = false
+    @State private var aiBusy = false
 
     init(initialStart: Date? = nil) {
         self.initialStart = initialStart
@@ -127,6 +131,46 @@ struct NewEventSheet: View {
             TextField("日程标题", text: $title)
                 .font(.system(size: 15))
                 .textFieldStyle(.roundedBorder)
+                .onChange(of: title) { _, newValue in
+                    if !categoryEdited { category = EventCategory.infer(newValue) }
+                }
+
+            HStack(spacing: 10) {
+                FieldLabel(text: "分类")
+                Circle().fill(category.color).frame(width: 7, height: 7)
+                Picker("", selection: Binding(
+                    get: { category },
+                    set: { category = $0; categoryEdited = true }
+                )) {
+                    ForEach(EventCategory.allCases, id: \.self) { item in
+                        Text(item.label).tag(item)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 100)
+                if !categoryEdited {
+                    Text("自动")
+                        .font(Theme.caption)
+                        .foregroundStyle(Theme.tertiaryText)
+                }
+                Button("智能识别") {
+                    category = EventCategory.infer(title)
+                    categoryEdited = false
+                }
+                .font(Theme.caption)
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.accent)
+                if store.aiProvider == "deepseek", store.deepSeekConfig() != nil {
+                    Button(aiBusy ? "识别中…" : "AI 分类") {
+                        showAIConsent = true
+                    }
+                    .font(Theme.caption)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                    .disabled(aiBusy || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                Spacer()
+            }
 
             Toggle("全天事件", isOn: $allDay)
 
@@ -209,7 +253,45 @@ struct NewEventSheet: View {
             }
         }
         .padding(Theme.Spacing.lg)
-        .frame(width: 580, height: 560)
+        .frame(width: 580, height: 590)
+        .confirmationDialog("发送日程标题到 DeepSeek 进行分类？", isPresented: $showAIConsent) {
+            Button("发送并识别") { classifyWithAI() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("只发送标题，不发送备注。")
+        }
+    }
+
+    private func classifyWithAI() {
+        guard let config = store.deepSeekConfig() else { return }
+        let titleToClassify = title
+        aiBusy = true
+        Task { @MainActor in
+            defer { aiBusy = false }
+            do {
+                let raw = try await DeepSeekClient(config: config).complete(
+                    system: "你是日程分类器。只输出一个 JSON 对象，例如 {\"category\":\"work\"}。category 只能是 work, study, health, personal, social, errand, other。",
+                    user: "标题：\(titleToClassify)",
+                    temperature: 0,
+                    maxTokens: 40
+                )
+                guard let start = raw.firstIndex(of: "{"), let end = raw.lastIndex(of: "}") else {
+                    throw DomainError.validation("AI 返回格式无法识别")
+                }
+                let json = String(raw[start...end])
+                guard let data = json.data(using: .utf8),
+                      let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let value = obj["category"] as? String,
+                      let parsed = EventCategory(rawValue: value) else {
+                    throw DomainError.validation("AI 返回的分类无效")
+                }
+                category = parsed
+                categoryEdited = true
+                store.showToast("已识别为「\(parsed.label)」")
+            } catch {
+                store.report(error)
+            }
+        }
     }
 
     private func rule() -> String? {
@@ -251,7 +333,8 @@ struct NewEventSheet: View {
         store.perform({ app in
             _ = try app.calendar.createEvent(title: trimmed, start: startAt, end: endAt, allDay: allDay,
                                              zoneID: TimeZone.current.identifier, recurrenceRule: rule,
-                                             reminderMinutes: reminder == 0 ? nil : reminder)
+                                             reminderMinutes: reminder == 0 ? nil : reminder,
+                                             category: category.rawValue)
         }, toast: "日程已创建")
         store.sheet = nil
         dismiss()

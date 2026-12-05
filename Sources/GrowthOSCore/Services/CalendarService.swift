@@ -69,6 +69,14 @@ public final class CalendarService {
         }
     }
 
+    public func setCategory(_ id: String, category: EventCategory?) throws {
+        try pool.write { db in
+            try db.run("UPDATE events SET category = ?, updated_at = ?, version = version + 1 WHERE id = ?;",
+                       [category.map { .text($0.rawValue) } ?? .null, .int(DateUtils.nowMillis()), .text(id)])
+        }
+        audit?.record("update", type: .event, id: id)
+    }
+
     public func setTitle(_ id: String, title: String) throws {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw DomainError.validation("标题不能为空") }

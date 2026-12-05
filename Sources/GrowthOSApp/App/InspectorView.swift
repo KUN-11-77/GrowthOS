@@ -134,6 +134,25 @@ struct InspectorView: View {
             Text(event.title).font(Theme.cardTitle)
             PropertyRow(label: "日期", value: DateUtils.format(occurrence.start, format: "yyyy-MM-dd EEEE", zone: zone))
             PropertyRow(label: "时间", value: event.allDay ? "全天" : "\(DateUtils.format(occurrence.start, format: "HH:mm", zone: zone)) – \(DateUtils.format(occurrence.end, format: "HH:mm", zone: zone))")
+            HStack {
+                Text("分类").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { EventCategory(rawValue: event.category ?? "") ?? EventCategory.infer(event.title) },
+                    set: { newValue in
+                        store.perform { app in try app.calendar.setCategory(event.id, category: newValue) }
+                        if let updated = store.todayEvents.first(where: { $0.event.id == event.id }) {
+                            store.selectedOccurrence = updated
+                        }
+                    }
+                )) {
+                    ForEach(EventCategory.allCases, id: \.self) { item in
+                        Text(item.label).tag(item)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 100)
+            }
             PropertyRow(label: "时区", value: event.zoneID)
             if event.isRecurring {
                 PropertyRow(label: "重复", value: event.recurrenceRule ?? "")

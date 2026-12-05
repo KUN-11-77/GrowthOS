@@ -268,7 +268,7 @@ struct TodayView: View {
             .frame(height: 360)
             Hairline()
             HStack(spacing: 14) {
-                legend(color: Theme.accent, text: "日程")
+                legend(color: Theme.secondaryText, text: "日程按分类着色")
                 legend(color: Theme.success, text: "时间块")
                 legend(color: Theme.error, text: "冲突")
                 Spacer()
@@ -297,6 +297,7 @@ struct TodayView: View {
         let end: Date
         let isBlock: Bool
         let conflict: Bool
+        let category: EventCategory
         let occurrence: EventOccurrence?
         let block: TimeBlock?
     }
@@ -308,12 +309,13 @@ struct TodayView: View {
             let conflict = events.contains { other in
                 other.id != event.id && DateUtils.overlaps(event.start, event.end, other.start, other.end)
             }
+            let category = EventCategory(rawValue: event.event.category ?? "") ?? EventCategory.infer(event.event.title)
             entries.append(DayEntry(id: event.id, title: event.event.title, start: event.start, end: event.end,
-                                    isBlock: false, conflict: conflict, occurrence: event, block: nil))
+                                    isBlock: false, conflict: conflict, category: category, occurrence: event, block: nil))
         }
         for block in store.todayBlocks {
             entries.append(DayEntry(id: block.id, title: block.taskTitle ?? "任务时间块", start: block.startAt,
-                                    end: block.endAt, isBlock: true, conflict: false, occurrence: nil, block: block))
+                                    end: block.endAt, isBlock: true, conflict: false, category: .other, occurrence: nil, block: block))
         }
         return entries.sorted { $0.start < $1.start }
     }
@@ -626,7 +628,7 @@ struct DayTimeline: View {
         let endMinutes = entry.end.timeIntervalSince(dayStart) / 60
         let y = CGFloat(max(0, startMinutes / 60)) * hourHeight
         let height = max(18, CGFloat(max(10, endMinutes - startMinutes) / 60) * hourHeight)
-        let color = entry.isBlock ? Theme.success : Theme.accent
+        let color = entry.isBlock ? Theme.success : entry.category.color
         return GeometryReader { geo in
             let width = (geo.size.width - 4) / CGFloat(item.columns)
             Button {

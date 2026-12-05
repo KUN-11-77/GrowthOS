@@ -18,7 +18,7 @@
 swift run growthos-tests
 ```
 
-结果：**29 / 29 通过，0 失败。**
+结果：**30 / 30 通过，0 失败。**
 
 | # | 用例 | 覆盖 |
 | --- | --- | --- |
@@ -51,6 +51,7 @@ swift run growthos-tests
 | 27 | 回收站：软删对象可恢复 | TrashService |
 | 28 | Obsidian 导出：frontmatter、书目与冲突文件名 | ObsidianExporter |
 | 29 | 外部 AI 建议仍只以 Suggestion 保存 | AIService.recordSuggestion |
+| 30 | 日程分类：本地识别与持久化 | EventCategory.infer、CalendarService |
 
 ## 手工冒烟（本次交付）
 
