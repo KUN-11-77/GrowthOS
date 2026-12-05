@@ -20,18 +20,7 @@ struct CalendarView: View {
     @State private var blocks: [TimeBlock] = []
     @State private var showTaskPanel = false
 
-    @State private var hourHeight: CGFloat = 44
-    @State private var zoomBase: CGFloat = 44
-
-    private var labelStep: Int {
-        if hourHeight >= 92 { return 15 }
-        if hourHeight >= 62 { return 30 }
-        return 60
-    }
-
-    private var slotMinutes: Int {
-        hourHeight >= 92 ? 15 : 30
-    }
+    private let hourHeight: CGFloat = 44
     private let startHour = 6
     private let endHour = 24
 
@@ -58,15 +47,7 @@ struct CalendarView: View {
                 }
             }
         }
-        .onAppear {
-            if let index = CommandLine.arguments.firstIndex(of: "-calendarZoom"),
-               index + 1 < CommandLine.arguments.count,
-               let value = Double(CommandLine.arguments[index + 1]) {
-                hourHeight = min(120, max(28, value))
-                zoomBase = hourHeight
-            }
-            load()
-        }
+        .onAppear(perform: load)
         .onChange(of: anchor) { _, _ in load() }
         .onChange(of: mode) { _, _ in load() }
         .onChange(of: store.revision) { _, _ in load() }
@@ -108,18 +89,6 @@ struct CalendarView: View {
                 .fixedSize()
                 .padding(.leading, 4)
             Spacer()
-            Menu {
-                Button("紧凑") { setZoom(30) }
-                Button("标准") { setZoom(44) }
-                Button("宽松") { setZoom(60) }
-                Button("精细") { setZoom(100) }
-            } label: {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 11))
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help("缩放时间轴，也可双指缩放")
             Picker("", selection: $mode) {
                 ForEach(CalendarMode.allCases, id: \.self) { mode in
                     Text(mode.rawValue).tag(mode)
@@ -136,13 +105,6 @@ struct CalendarView: View {
         }
         .padding(.horizontal, Theme.Spacing.md)
         .padding(.vertical, 10)
-    }
-
-    private func setZoom(_ value: CGFloat) {
-        withAnimation(.easeOut(duration: 0.15)) {
-            hourHeight = value
-            zoomBase = value
-        }
     }
 
     private var rangeTitle: String {
@@ -240,15 +202,6 @@ struct CalendarView: View {
                         proxy.scrollTo("hour-\(hour)", anchor: .top)
                     }
                 }
-                .simultaneousGesture(
-                    MagnificationGesture()
-                        .onChanged { value in
-                            hourHeight = min(120, max(28, zoomBase * value))
-                        }
-                        .onEnded { _ in
-                            zoomBase = hourHeight
-                        }
-                )
             }
         }
     }
@@ -321,31 +274,17 @@ struct CalendarView: View {
     }
 
     private var timeColumn: some View {
-        let totalHeight = CGFloat(endHour - startHour) * hourHeight
-        return ZStack(alignment: .topTrailing) {
+        VStack(spacing: 0) {
             ForEach(startHour..<endHour, id: \.self) { hour in
                 Text(String(format: "%02d:00", hour))
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(Theme.tertiaryText)
-                    .frame(width: 52, alignment: .trailing)
-                    .offset(y: CGFloat(hour - startHour) * hourHeight - 5)
+                    .frame(width: 52, height: hourHeight, alignment: .topTrailing)
+                    .padding(.trailing, 6)
+                    .offset(y: -5)
                     .id("hour-\(hour)")
             }
-            if labelStep < 60 {
-                ForEach(0..<((endHour - startHour) * 60 / labelStep), id: \.self) { index in
-                    let minutes = startHour * 60 + index * labelStep
-                    if minutes % 60 != 0 {
-                        Text(String(format: "%02d:%02d", minutes / 60, minutes % 60))
-                            .font(.system(size: 8.5, design: .monospaced))
-                            .foregroundStyle(Theme.tertiaryText.opacity(0.8))
-                            .frame(width: 52, alignment: .trailing)
-                            .offset(y: CGFloat(minutes - startHour * 60) / 60 * hourHeight - 4)
-                    }
-                }
-            }
         }
-        .frame(width: 52, height: totalHeight, alignment: .topTrailing)
-        .padding(.trailing, 6)
     }
 
     private func dayColumn(_ day: Date) -> some View {
@@ -355,28 +294,25 @@ struct CalendarView: View {
         let dayEvents = occurrences.filter { !$0.event.allDay && DateUtils.overlaps($0.start, $0.end, dayStart, dayEnd) }
         let dayBlocks = blocks.filter { $0.startAt < dayEnd && $0.endAt > dayStart }
         return ZStack(alignment: .topLeading) {
-            // 点击/拖放粒度随缩放变化：30 / 15 分钟
+            // 半小时间隔的点击与拖放目标
             VStack(spacing: 0) {
-                ForEach(0..<((endHour - startHour) * 60 / slotMinutes), id: \.self) { slot in
-                    let slotStart = gridStart.addingTimeInterval(TimeInterval(slot * slotMinutes * 60))
+                ForEach(0..<((endHour - startHour) * 2), id: \.self) { slot in
                     Color.clear
-                        .frame(height: hourHeight * CGFloat(slotMinutes) / 60)
+                        .frame(height: hourHeight / 2)
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            store.sheet = .newEvent(start: slotStart)
+                            let start = gridStart.addingTimeInterval(TimeInterval(slot * 30 * 60))
+                            store.sheet = .newEvent(start: start)
                         }
                         .onDrop(of: [UTType.plainText],
-                                delegate: TaskBlockDropDelegate(slotStart: slotStart, store: store))
+                                delegate: TaskBlockDropDelegate(slotStart: gridStart.addingTimeInterval(TimeInterval(slot * 30 * 60)), store: store))
                 }
             }
-            // 时间线：小时重、细分轻
+            // 小时线
             VStack(spacing: 0) {
-                ForEach(0..<((endHour - startHour) * 60 / slotMinutes), id: \.self) { slot in
-                    let minutes = startHour * 60 + slot * slotMinutes
-                    Rectangle()
-                        .fill(Theme.separator.opacity(minutes % 60 == 0 ? 0.45 : 0.18))
-                        .frame(height: minutes % 60 == 0 ? 0.8 : 0.4)
-                        .frame(height: hourHeight * CGFloat(slotMinutes) / 60, alignment: .top)
+                ForEach(startHour..<endHour, id: \.self) { _ in
+                    Rectangle().fill(Theme.separator.opacity(0.45)).frame(height: 1)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
             }
             .allowsHitTesting(false)
