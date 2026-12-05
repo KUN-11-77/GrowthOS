@@ -68,12 +68,7 @@ struct TodayView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondaryText)
                     Spacer()
-                    Text(DateUtils.format(now, format: "HH:mm"))
-                        .font(.system(size: 22, weight: .light, design: .rounded))
-                        .monospacedDigit()
-                    Text(TimeZone.current.identifier)
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.tertiaryText)
+                    FlipClock()
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
