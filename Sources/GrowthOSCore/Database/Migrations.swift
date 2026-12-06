@@ -16,6 +16,7 @@ enum Migrations {
         Migration(version: 6, name: "006_curation", sql: curation),
         Migration(version: 7, name: "007_capability_layers", sql: capabilityLayers),
         Migration(version: 8, name: "008_bilingual_titles", sql: bilingualTitles),
+        Migration(version: 9, name: "009_sleep_score", sql: sleepScore),
     ]
 
     private static let core = #"""
@@ -643,6 +644,10 @@ enum Migrations {
 
     private static let bilingualTitles = #"""
     ALTER TABLE books ADD COLUMN title_zh TEXT;
+    """#
+
+    private static let sleepScore = #"""
+    ALTER TABLE sleep_records ADD COLUMN sleep_score INTEGER;
     """#
 
     private static let fts = #"""

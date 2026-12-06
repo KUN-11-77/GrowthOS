@@ -83,6 +83,7 @@ public struct SleepRecord: Identifiable, Hashable, Sendable {
     public var zoneID: String
     public var quality: Int?
     public var energy: Int?
+    public var score: Int?
     public var kind: SleepKind
     public var manualDurationMinutes: Int?
     public var correctionReason: String
@@ -99,6 +100,7 @@ public struct SleepRecord: Identifiable, Hashable, Sendable {
         zoneID = row.text("zone") ?? DateUtils.currentZoneID
         quality = row.int("quality").map(Int.init)
         energy = row.int("energy").map(Int.init)
+        score = row.int("sleep_score").map(Int.init)
         kind = SleepKind(rawValue: row.text("kind") ?? "night") ?? .night
         manualDurationMinutes = row.int("manual_duration_minutes").map(Int.init)
         correctionReason = row.text("correction_reason") ?? ""

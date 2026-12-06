@@ -112,34 +112,38 @@ public final class HealthService {
     }
 
     @discardableResult
-    public func addSleep(sleepAt: Date, wakeAt: Date, quality: Int?, energy: Int?,
-                         kind: SleepKind = .night, manualDurationMinutes: Int? = nil,
+    public func addSleep(sleepAt: Date, wakeAt: Date, quality: Int? = nil, energy: Int? = nil,
+                         score: Int? = nil, kind: SleepKind = .night, manualDurationMinutes: Int? = nil,
                          correctionReason: String = "") throws -> SleepRecord {
         guard wakeAt > sleepAt else { throw DomainError.validation("起床时间必须晚于入睡时间") }
         if let quality, !(1...5).contains(quality) { throw DomainError.validation("睡眠质量需在 1–5 之间") }
         if let energy, !(1...5).contains(energy) { throw DomainError.validation("精力需在 1–5 之间") }
+        if let score, !(0...100).contains(score) { throw DomainError.validation("睡眠评分需在 0–100 之间") }
         let id = UUIDv7.generate()
         let now = DateUtils.nowMillis()
         try pool.write { db in
             try db.run("""
-            INSERT INTO sleep_records(id, created_at, updated_at, sleep_at, wake_at, zone, quality, energy, kind, manual_duration_minutes, correction_reason)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?);
+            INSERT INTO sleep_records(id, created_at, updated_at, sleep_at, wake_at, zone, quality, energy, sleep_score, kind, manual_duration_minutes, correction_reason)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?);
 """,
             [.text(id), .int(now), .int(now), .int(DateUtils.millis(sleepAt)), .int(DateUtils.millis(wakeAt)),
              .text(DateUtils.currentZoneID), quality.map { .int(Int64($0)) } ?? .null, energy.map { .int(Int64($0)) } ?? .null,
+             score.map { .int(Int64($0)) } ?? .null,
              .text(kind.rawValue), manualDurationMinutes.map { .int(Int64($0)) } ?? .null, .text(correctionReason)])
         }
         audit?.record("create", type: .workout, id: id)
         return sleepRecords(limit: 1).first!
     }
 
-    public func updateSleep(_ id: String, wakeAt: Date? = nil, quality: Int? = nil, energy: Int? = nil, manualMinutes: Int? = nil, reason: String = "") throws {
+    public func updateSleep(_ id: String, wakeAt: Date? = nil, quality: Int? = nil, energy: Int? = nil,
+                            score: Int? = nil, manualMinutes: Int? = nil, reason: String = "") throws {
         try pool.write { db in
             var assignments: [String] = []
             var params: [SQLValue] = []
             if let wakeAt { assignments.append("wake_at = ?"); params.append(.int(DateUtils.millis(wakeAt))) }
             if let quality { assignments.append("quality = ?"); params.append(.int(Int64(quality))) }
             if let energy { assignments.append("energy = ?"); params.append(.int(Int64(energy))) }
+            if let score { assignments.append("sleep_score = ?"); params.append(.int(Int64(score))) }
             if let manualMinutes { assignments.append("manual_duration_minutes = ?"); params.append(.int(Int64(manualMinutes))) }
             if !reason.isEmpty { assignments.append("correction_reason = ?"); params.append(.text(reason)) }
             guard !assignments.isEmpty else { return }

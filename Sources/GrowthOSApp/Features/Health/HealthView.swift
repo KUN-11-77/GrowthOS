@@ -48,6 +48,9 @@ struct HealthView: View {
             }
         }
         .navigationTitle("Health")
+        .onAppear {
+            if CommandLine.arguments.contains("-sleepSheet") { showSleep = true }
+        }
         .sheet(isPresented: $showWorkout) {
             AddWorkoutSheet().environmentObject(store)
         }
@@ -63,7 +66,7 @@ struct HealthView: View {
         HStack(spacing: 12) {
             summaryCard(title: "本周训练", value: "\(workoutDays7)", unit: "天", note: "按有训练的日期去重")
             summaryCard(title: "7 天睡眠中位数", value: stats7.median.map { String(format: "%.1f", $0) } ?? "—", unit: "小时", note: "记录 \(stats7.nights) 晚 · 缺失 \(stats7.missing) 晚")
-            summaryCard(title: "最近主观精力", value: store.latestSleep?.energy.map(String.init) ?? "—", unit: "/5", note: store.latestSleep.map { DateUtils.format($0.wakeAt, format: "M月d日") } ?? "尚未记录")
+            summaryCard(title: "最近睡眠评分", value: store.latestSleep?.score.map(String.init) ?? "—", unit: store.latestSleep?.score == nil ? "" : "/100", note: store.latestSleep.map { DateUtils.format($0.wakeAt, format: "M月d日") } ?? "尚未记录")
             if let latest = store.latestSleep {
                 summaryCard(title: "最近入睡", value: DateUtils.format(latest.sleepAt, format: "HH:mm"), unit: "", note: "起床 \(DateUtils.format(latest.wakeAt, format: "HH:mm"))")
             }
@@ -171,7 +174,7 @@ struct HealthView: View {
             }
 
             if store.sleepRecords.isEmpty {
-                EmptyStateView(title: "还没有睡眠记录", message: "记录入睡与起床时刻。",
+                EmptyStateView(title: "还没有睡眠记录", message: "记录入睡时间、时长与评分。",
                                actionTitle: "记录睡眠") { showSleep = true }
                     .frame(height: 240)
             } else {
@@ -195,11 +198,10 @@ struct HealthView: View {
                     .font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
             }
             Spacer()
-            if let quality = record.quality {
-                Text("质量 \(quality)/5").font(Theme.tiny).foregroundStyle(Theme.secondaryText)
-            }
-            if let energy = record.energy {
-                Text("精力 \(energy)/5").font(Theme.tiny).foregroundStyle(Theme.secondaryText)
+            if let score = record.score {
+                Text("评分 \(score)").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+            } else {
+                Text("未评分").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
             }
             Button("修正") { editingSleep = record }
                 .buttonStyle(.plain)
@@ -390,24 +392,33 @@ struct AddSleepSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var sleepAt: Date
-    @State private var wakeAt: Date
-    @State private var quality = 3
-    @State private var energy = 3
+    @State private var hours = 8
+    @State private var minutes = 0
+    @State private var scoreText = ""
     @State private var kind: SleepKind = .night
-    @State private var manualMinutes = ""
-    @State private var reason = ""
 
     init() {
-        let now = Date()
-        let wake = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: now) ?? now
-        let sleep = Calendar.current.date(byAdding: .hour, value: -8, to: wake) ?? now
-        _sleepAt = State(initialValue: sleep)
-        _wakeAt = State(initialValue: wake)
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        let lastNight = cal.date(byAdding: .hour, value: -1, to: today) ?? Date()
+        _sleepAt = State(initialValue: lastNight)
+    }
+
+    private var durationMinutes: Int { hours * 60 + minutes }
+    private var wakeAt: Date { sleepAt.addingTimeInterval(TimeInterval(durationMinutes * 60)) }
+    private var parsedScore: Int? {
+        let value = scoreText.trimmingCharacters(in: .whitespaces)
+        return value.isEmpty ? nil : Int(value)
+    }
+    private var scoreInvalid: Bool {
+        guard !scoreText.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        guard let parsedScore else { return true }
+        return !(0...100).contains(parsedScore)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            SheetHeader(title: "记录睡眠", subtitle: "允许跨午夜；缺失夜晚不补零。")
+            SheetHeader(title: "记录睡眠", subtitle: "填时长与评分，起床时间自动算出。")
 
             Picker("类型", selection: $kind) {
                 Text("夜间睡眠").tag(SleepKind.night)
@@ -420,41 +431,34 @@ struct AddSleepSheet: View {
                 DatePicker("入睡日期", selection: $sleepAt, displayedComponents: .date)
                 DatePicker("时间", selection: $sleepAt, displayedComponents: .hourAndMinute)
             }
-            HStack(spacing: 12) {
-                DatePicker("起床日期", selection: $wakeAt, displayedComponents: .date)
-                DatePicker("时间", selection: $wakeAt, displayedComponents: .hourAndMinute)
-            }
-            if wakeAt <= sleepAt {
-                Text("起床时间必须晚于入睡时间").font(Theme.tiny).foregroundStyle(Theme.error)
-            }
-            if wakeAt.timeIntervalSince(sleepAt) > 18 * 3600 {
-                Text("这段记录超过 18 小时，请检查是否填错日期。").font(Theme.tiny).foregroundStyle(Theme.warning)
-            }
 
             HStack(spacing: 24) {
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel(text: "主观睡眠质量")
-                    Picker("", selection: $quality) {
-                        ForEach(1...5, id: \.self) { value in Text("\(value)").tag(value) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 180)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel(text: "起床后精力")
-                    Picker("", selection: $energy) {
-                        ForEach(1...5, id: \.self) { value in Text("\(value)").tag(value) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 180)
-                }
+                Stepper("\(hours) 小时", value: $hours, in: 0...23)
+                    .frame(width: 150)
+                Stepper("\(minutes) 分钟", value: $minutes, in: 0...55, step: 5)
+                    .frame(width: 150)
             }
 
-            HStack {
-                TextField("手动修正时长（分钟，可选）", text: $manualMinutes).textFieldStyle(.roundedBorder).frame(width: 220)
-                TextField("修正原因", text: $reason).textFieldStyle(.roundedBorder)
+            HStack(spacing: 8) {
+                Text("起床")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.secondaryText)
+                Text(DateUtils.format(wakeAt, format: "M月d日 HH:mm"))
+                    .font(Theme.body.weight(.medium))
+                Text("· 共 \(durationMinutes / 60) 小时 \(durationMinutes % 60) 分")
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.tertiaryText)
+            }
+
+            HStack(spacing: 10) {
+                FieldLabel(text: "睡眠评分（Apple Watch）")
+                TextField("0–100，可选", text: $scoreText)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 130)
+                Text("/ 100").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
+            }
+            if scoreInvalid {
+                Text("评分需在 0–100 之间").font(Theme.caption).foregroundStyle(Theme.error)
             }
 
             Spacer()
@@ -463,17 +467,16 @@ struct AddSleepSheet: View {
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("保存") {
                     store.perform({ app in
-                        _ = try app.health.addSleep(sleepAt: sleepAt, wakeAt: wakeAt, quality: quality, energy: energy,
-                                                    kind: kind, manualDurationMinutes: Int(manualMinutes), correctionReason: reason)
+                        _ = try app.health.addSleep(sleepAt: sleepAt, wakeAt: wakeAt, score: parsedScore, kind: kind)
                     }, toast: "睡眠已记录")
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(wakeAt <= sleepAt)
+                .disabled(durationMinutes == 0 || scoreInvalid)
             }
         }
         .padding(Theme.Spacing.lg)
-        .frame(width: 580, height: 500)
+        .frame(width: 560, height: 430)
     }
 }
 
@@ -483,49 +486,66 @@ struct EditSleepSheet: View {
     let record: SleepRecord
 
     @State private var wakeAt: Date
-    @State private var quality: Int
-    @State private var energy: Int
-    @State private var manualMinutes: String
+    @State private var scoreText: String
     @State private var reason: String
 
     init(record: SleepRecord) {
         self.record = record
         _wakeAt = State(initialValue: record.wakeAt)
-        _quality = State(initialValue: record.quality ?? 3)
-        _energy = State(initialValue: record.energy ?? 3)
-        _manualMinutes = State(initialValue: record.manualDurationMinutes.map(String.init) ?? "")
+        _scoreText = State(initialValue: record.score.map(String.init) ?? "")
         _reason = State(initialValue: record.correctionReason)
+    }
+
+    private var parsedScore: Int? {
+        let value = scoreText.trimmingCharacters(in: .whitespaces)
+        return value.isEmpty ? nil : Int(value)
+    }
+    private var scoreInvalid: Bool {
+        guard !scoreText.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        guard let parsedScore else { return true }
+        return !(0...100).contains(parsedScore)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            SheetHeader(title: "修正睡眠记录", subtitle: "保留修改时间与原因，不覆盖原始事实。")
+            SheetHeader(title: "修正睡眠记录", subtitle: "保留修改原因，不覆盖原始事实。")
+
+            HStack(spacing: 12) {
+                Text("入睡 \(DateUtils.format(record.sleepAt, format: "M月d日 HH:mm"))")
+                    .font(Theme.body)
+                Spacer()
+            }
             HStack(spacing: 12) {
                 DatePicker("起床日期", selection: $wakeAt, displayedComponents: .date)
                 DatePicker("时间", selection: $wakeAt, displayedComponents: .hourAndMinute)
             }
-            HStack {
-                Stepper("质量 \(quality)/5", value: $quality, in: 1...5)
-                Stepper("精力 \(energy)/5", value: $energy, in: 1...5)
+            HStack(spacing: 10) {
+                FieldLabel(text: "睡眠评分")
+                TextField("0–100，可选", text: $scoreText)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 130)
+                Text("/ 100").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
             }
-            TextField("手动时长（分钟）", text: $manualMinutes).textFieldStyle(.roundedBorder)
+            if scoreInvalid {
+                Text("评分需在 0–100 之间").font(Theme.caption).foregroundStyle(Theme.error)
+            }
             TextField("修正原因", text: $reason).textFieldStyle(.roundedBorder)
+
             Spacer()
             HStack {
                 Spacer()
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("保存修正") {
                     store.perform({ app in
-                        try app.health.updateSleep(record.id, wakeAt: wakeAt, quality: quality, energy: energy,
-                                                   manualMinutes: Int(manualMinutes), reason: reason)
+                        try app.health.updateSleep(record.id, wakeAt: wakeAt, score: parsedScore, reason: reason)
                     }, toast: "已修正并保留原因")
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(wakeAt <= record.sleepAt)
+                .disabled(wakeAt <= record.sleepAt || scoreInvalid)
             }
         }
         .padding(Theme.Spacing.lg)
-        .frame(width: 520, height: 380)
+        .frame(width: 520, height: 360)
     }
 }

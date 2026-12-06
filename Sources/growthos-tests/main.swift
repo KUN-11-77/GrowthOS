@@ -102,10 +102,10 @@ test("日期区间、周起点与 DST 日长") {
     try expect(abs(week.end.timeIntervalSince(week.start) - 7 * 86400) < 1, "周区间长度错误")
 }
 
-test("数据库迁移到 v8、外键与完整性") {
+test("数据库迁移到 v9、外键与完整性") {
     try withApp { app in
         let version = try app.pool.read { db in try db.schemaVersion() }
-        try expect(version == 8, "schema 版本应为 8，实际 \(version)")
+        try expect(version == 9, "schema 版本应为 9，实际 \(version)")
         let integrity = try app.pool.read { db in try db.integrityCheck() }
         try expect(integrity == "ok", "完整性检查失败：\(integrity)")
         let violations = try app.pool.read { db in try db.foreignKeyViolations() }
@@ -416,7 +416,8 @@ test("收集 → 显式转换 → 撤销；批量逐条报告") {
 test("睡眠跨午夜、中位数与缺失天数") {
     try withApp { app in
         let zone = TimeZone(identifier: "Asia/Shanghai")!
-        _ = try app.health.addSleep(sleepAt: date("2026-01-04 23:30", zone: zone), wakeAt: date("2026-01-05 07:30", zone: zone), quality: 4, energy: 4)
+        let scored = try app.health.addSleep(sleepAt: date("2026-01-04 23:30", zone: zone), wakeAt: date("2026-01-05 07:30", zone: zone), quality: 4, energy: 4, score: 82)
+        try expect(scored.score == 82, "睡眠评分未保存")
         _ = try app.health.addSleep(sleepAt: date("2026-01-05 23:00", zone: zone), wakeAt: date("2026-01-06 07:00", zone: zone), quality: 3, energy: 3)
         let stats = app.health.sleepStats(days: 7, endingAt: date("2026-01-06 12:00", zone: zone), zone: zone)
         try expect(abs((stats.median ?? 0) - 8) < 0.1, "睡眠中位数错误：\(String(describing: stats.median))")
@@ -482,7 +483,7 @@ test("备份快照验证、篡改检测与恢复") {
         _ = try app.tasks.create(title: "备份前任务")
         let snapshot = try app.backup.createSnapshot()
         let manifest = try app.backup.verify(snapshot: snapshot.url)
-        try expect(manifest.schemaVersion == 8, "快照 schema 版本错误")
+        try expect(manifest.schemaVersion == 9, "快照 schema 版本错误")
         _ = try app.tasks.create(title: "备份后任务")
         try expect(app.tasks.list(.all).count == 2, "备份后任务未写入")
         try app.backup.restore(snapshot: snapshot.url)
