@@ -532,12 +532,13 @@ struct CalendarView: View {
     // MARK: - Agenda
 
     private var agendaView: some View {
-        let grouped = Dictionary(grouping: occurrences) { DateUtils.localDateString($0.start, zone: .current) }
-        let dates = grouped.keys.sorted()
+        let eventKeys = occurrences.map { DateUtils.localDateString($0.start, zone: .current) }
+        let blockKeys = blocks.map { DateUtils.localDateString($0.startAt, zone: .current) }
+        let dates = Array(Set(eventKeys + blockKeys)).sorted()
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 if dates.isEmpty {
-                    EmptyStateView(title: "未来 30 天没有日程",
+                    EmptyStateView(title: "未来 30 天没有安排",
                                    message: "点击周视图空白处创建事件，或把任务拖到时间轴安排时间块。",
                                    actionTitle: "回到周视图") { mode = .week }
                         .frame(height: 300)
@@ -551,20 +552,25 @@ struct CalendarView: View {
                                 Text(DateUtils.weekdayName(DateUtils.startOfDay(day, zone: .current)))
                                     .font(Theme.tiny).foregroundStyle(Theme.secondaryText)
                             }
-                            ForEach(grouped[key] ?? []) { occurrence in
+                            ForEach(agendaEntries(for: key)) { entry in
                                 Button {
-                                    store.selectedOccurrence = occurrence
+                                    if let occurrence = entry.occurrence {
+                                        store.selectedOccurrence = occurrence
+                                    } else if let block = entry.block {
+                                        store.selectedTaskID = block.taskID
+                                    }
                                     store.inspectorVisible = true
                                 } label: {
-                                    HStack {
-                                        Text(DateUtils.format(occurrence.start, format: "HH:mm"))
+                                    HStack(spacing: 8) {
+                                        Text(DateUtils.format(entry.start, format: "HH:mm"))
                                             .font(.system(size: 11, design: .monospaced))
                                             .foregroundStyle(Theme.secondaryText)
                                             .frame(width: 44, alignment: .leading)
-                                        Circle().fill((EventCategory(rawValue: occurrence.event.category ?? "") ?? EventCategory.infer(occurrence.event.title)).color).frame(width: 5, height: 5)
-                                        Text(occurrence.event.title).font(Theme.body)
+                                        Circle().fill(entry.color).frame(width: 5, height: 5)
+                                        Text(entry.isBlock ? "任务 · \(entry.title)" : entry.title)
+                                            .font(Theme.body)
                                         Spacer()
-                                        if occurrence.event.isRecurring {
+                                        if entry.occurrence?.event.isRecurring == true {
                                             Image(systemName: "repeat").font(.system(size: 9)).foregroundStyle(Theme.tertiaryText)
                                         }
                                     }
@@ -579,6 +585,33 @@ struct CalendarView: View {
             }
             .padding(Theme.Spacing.lg)
         }
+    }
+
+    private struct AgendaEntry: Identifiable {
+        let id: String
+        let title: String
+        let start: Date
+        let isBlock: Bool
+        let color: Color
+        let occurrence: EventOccurrence?
+        let block: TimeBlock?
+    }
+
+    private func agendaEntries(for key: String) -> [AgendaEntry] {
+        var items: [AgendaEntry] = occurrences
+            .filter { DateUtils.localDateString($0.start, zone: .current) == key }
+            .map { occurrence in
+                let category = EventCategory(rawValue: occurrence.event.category ?? "") ?? EventCategory.infer(occurrence.event.title)
+                return AgendaEntry(id: occurrence.id, title: occurrence.event.title, start: occurrence.start,
+                                   isBlock: false, color: category.color, occurrence: occurrence, block: nil)
+            }
+        items += blocks
+            .filter { DateUtils.localDateString($0.startAt, zone: .current) == key }
+            .map { block in
+                AgendaEntry(id: block.id, title: block.taskTitle ?? "任务时间块", start: block.startAt,
+                            isBlock: true, color: Theme.success, occurrence: nil, block: block)
+            }
+        return items.sorted { $0.start < $1.start }
     }
 
     // MARK: - Unscheduled tasks
