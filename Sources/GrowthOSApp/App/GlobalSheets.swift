@@ -256,7 +256,7 @@ struct CommandPaletteSheet: View {
         }
         list.append(Command(id: "new-task", title: "新建任务", subtitle: "⌘N", symbol: "checklist") { store.sheet = .newTask() })
         list.append(Command(id: "new-event", title: "新建日程", subtitle: "⇧⌘N", symbol: "calendar.badge.plus") { store.sheet = .newEvent() })
-        list.append(Command(id: "new-note", title: "新建笔记", subtitle: "⌥⌘N", symbol: "square.and.pencil") { store.sheet = .newNote(kind: .freeform) })
+        list.append(Command(id: "new-note", title: "新建笔记", subtitle: "⌥⌘N", symbol: "square.and.pencil") { store.sheet = .newNote(kind: .thinkingNote) })
         list.append(Command(id: "capture", title: "快速收集", subtitle: "⇧⌘K", symbol: "tray.and.arrow.down") { store.sheet = .quickCapture })
         list.append(Command(id: "search", title: "搜索", subtitle: "⌘F", symbol: "magnifyingglass") { store.sheet = .search })
         list.append(Command(id: "backup", title: "立即备份", subtitle: "数据", symbol: "externaldrive.badge.timemachine") { _ = store.backupNow() })

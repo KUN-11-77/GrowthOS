@@ -297,7 +297,7 @@ final class AppStore: ObservableObject {
         case .calendar: sheet = .newEvent()
         case .inbox: sheet = .quickCapture
         case .library: sheet = .newBook
-        case .reflection: sheet = .newNote(kind: .freeform)
+        case .reflection: sheet = .newNote(kind: .thinkingNote)
         case .health: sheet = .quickCapture
         case .growth: sheet = .newNote(kind: .thinkingNote)
         case .insights: refresh()

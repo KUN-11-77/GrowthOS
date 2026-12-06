@@ -55,9 +55,10 @@ struct ScheduleTaskSheet: View {
                 Spacer()
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("加入日历") {
+                    let label = "\(DateUtils.format(start, format: "M月d日 HH:mm"))–\(DateUtils.format(end, format: "HH:mm"))"
                     store.perform({ app in
                         _ = try app.calendar.createBlock(taskID: taskID, start: start, end: end)
-                    }, toast: "已加入日历")
+                    }, toast: "已安排 \(label)")
                     dismiss()
                 }
                 .buttonStyle(PrimaryButtonStyle())

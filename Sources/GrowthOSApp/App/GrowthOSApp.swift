@@ -30,7 +30,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut("n", modifiers: .command)
             Button("新建日程") { store.sheet = .newEvent() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("新建笔记") { store.sheet = .newNote(kind: .freeform) }
+            Button("新建笔记") { store.sheet = .newNote(kind: .thinkingNote) }
                 .keyboardShortcut("n", modifiers: [.command, .option])
             Divider()
             Button("快速收集…") { store.sheet = .quickCapture }
