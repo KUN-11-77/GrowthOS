@@ -425,6 +425,9 @@ struct NewBookSheet: View {
     @State private var coverPreview: NSImage?
     @State private var coverMime = "image/jpeg"
     @State private var duplicate: LibraryService.DuplicateMatch?
+    @State private var lookupResults: [BookLookupResult] = []
+    @State private var lookupBusy = false
+    @State private var lookupError: String?
 
     private var isbnValid: Bool? {
         let trimmed = isbn.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -439,7 +442,20 @@ struct NewBookSheet: View {
             Grid(alignment: .leading, horizontalSpacing: Theme.Spacing.md, verticalSpacing: Theme.Spacing.sm) {
                 GridRow {
                     FieldLabel(text: "书名")
-                    TextField("必填", text: $title).textFieldStyle(.roundedBorder)
+                    HStack(spacing: 8) {
+                        TextField("必填", text: $title).textFieldStyle(.roundedBorder)
+                        Button {
+                            Task { await lookupBook() }
+                        } label: {
+                            if lookupBusy {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Label("智能匹配", systemImage: "sparkle.magnifyingglass")
+                            }
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .disabled(lookupBusy || (title.trimmingCharacters(in: .whitespaces).isEmpty && ISBN.normalize(isbn) == nil))
+                    }
                 }
                 GridRow {
                     FieldLabel(text: "作者")
@@ -499,6 +515,50 @@ struct NewBookSheet: View {
                 }
             }
 
+            if let lookupError {
+                Text(lookupError)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.warning)
+            }
+            if !lookupResults.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("匹配结果").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+                        Spacer()
+                        Text("Open Library · 只发送书名/ISBN").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
+                    }
+                    ForEach(lookupResults.prefix(3)) { result in
+                        Button {
+                            apply(result)
+                        } label: {
+                            HStack(spacing: 10) {
+                                AsyncImage(url: result.coverURL) { phase in
+                                    if let image = phase.image {
+                                        image.resizable().scaledToFill()
+                                    } else {
+                                        RoundedRectangle(cornerRadius: 2).fill(Theme.surfaceAlt)
+                                    }
+                                }
+                                .frame(width: 30, height: 44)
+                                .clipShape(RoundedRectangle(cornerRadius: 2))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(result.title).font(Theme.body).lineLimit(1)
+                                    Text(result.authors.joined(separator: " / ")).font(Theme.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                                    Text([result.year.map(String.init), result.publisher].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                        .font(Theme.caption).foregroundStyle(Theme.tertiaryText).lineLimit(1)
+                                }
+                                Spacer()
+                                Text("使用").font(Theme.caption).foregroundStyle(Theme.accent)
+                            }
+                            .padding(6)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .background(Theme.surfaceAlt.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+                    }
+                }
+            }
+
             if let duplicate {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("发现重复：\(duplicate.reason) · 《\(duplicate.title)》")
@@ -533,7 +593,47 @@ struct NewBookSheet: View {
             }
         }
         .padding(Theme.Spacing.lg)
-        .frame(width: 640, height: 580)
+        .frame(width: 640, height: 700)
+    }
+
+    private func lookupBook() async {
+        lookupBusy = true
+        lookupError = nil
+        defer { lookupBusy = false }
+        let service = BookLookupService()
+        do {
+            var results: [BookLookupResult] = []
+            let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedTitle.isEmpty {
+                results = try await service.search(title: trimmedTitle)
+            }
+            if results.isEmpty, let digits = ISBN.normalize(isbn), ISBN.isValid(digits) {
+                if let single = try await service.lookup(isbn: digits) { results = [single] }
+            }
+            lookupResults = results
+            if results.isEmpty {
+                lookupError = "没有找到匹配；中文书的公开元数据有限，可填写 ISBN 再试，或继续手动填写。"
+            }
+        } catch {
+            lookupError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    private func apply(_ result: BookLookupResult) {
+        title = result.title
+        if !result.authors.isEmpty { authors = result.authors.joined(separator: ", ") }
+        if let isbn13 = result.isbn13 { isbn = isbn13 }
+        if let pages = result.pages { self.pages = String(pages) }
+        lookupResults = []
+        lookupError = nil
+        guard let coverURL = result.coverURL else { return }
+        Task { @MainActor in
+            if let (data, _) = try? await URLSession.shared.data(from: coverURL) {
+                coverData = data
+                coverPreview = NSImage(data: data)
+                coverMime = "image/jpeg"
+            }
+        }
     }
 
     private func candidate() -> BookCandidate {
