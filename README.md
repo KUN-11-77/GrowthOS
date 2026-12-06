@@ -181,7 +181,7 @@ docs/
 swift run growthos-tests
 ```
 
-当前结果：**30 / 30 通过**。覆盖 UUIDv7、ISBN、日期/DST、迁移与完整性、任务状态机与 Focus 上限、重复规则（COUNT/UNTIL/月末/DST/例外/拆分）、跨午夜、时间块撤销与版本冲突、书籍去重与离线手填、阅读周期、自动保存冲突与版本恢复、决策/原则、Inbox 转换撤销、睡眠中位数、能力证据、中文搜索、指标分母、备份篡改检测与恢复、导出、AI 关闭与建议边界、封面附件去重、回收站恢复、Obsidian 导出与精选书单元数据。
+当前结果：**31 / 31 通过**。覆盖 UUIDv7、ISBN、日期/DST、迁移与完整性、任务状态机与 Focus 上限、重复规则（COUNT/UNTIL/月末/DST/例外/拆分）、跨午夜、时间块撤销与版本冲突、书籍去重与离线手填、阅读周期、自动保存冲突与版本恢复、决策/原则、Inbox 转换撤销、睡眠中位数、能力证据、中文搜索、指标分母、备份篡改检测与恢复、导出、AI 关闭与建议边界、封面附件去重、回收站恢复、Obsidian 导出与精选书单元数据。
 
 详见 [docs/test-report.md](docs/test-report.md) 与 [docs/requirements-traceability.md](docs/requirements-traceability.md)。
 

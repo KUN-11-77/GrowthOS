@@ -636,6 +636,20 @@ test("日程分类：本地智能识别与持久化") {
     }
 }
 
+
+test("目标可关联任务，任务可安排时间块") {
+    try withApp { app in
+        let goalID = try app.growth.createGoal(title: "成为具备技术视野的人", direction: "系统思维", outcome: "完成独立研究", startDate: "2026-01-01", endDate: "2028-12-31", reviewDate: "2027-01-01")
+        let task = try app.tasks.create(title: "阅读 Transformer 论文", goalID: goalID)
+        try expect(app.growth.linkedTaskCount(goalID: goalID) == 1, "目标未统计关联任务")
+        let start = Date().addingTimeInterval(3600)
+        let block = try app.calendar.createBlock(taskID: task.id, start: start, end: start.addingTimeInterval(1800))
+        try expect(block.taskID == task.id, "时间块未关联任务")
+        let loaded = app.tasks.list(.all).first { $0.id == task.id }
+        try expect(loaded?.status == .planned, "安排时间后任务未进入 planned")
+    }
+}
+
 // MARK: 汇总
 
 print("\n结果：\(passed) 通过，\(failed) 失败")

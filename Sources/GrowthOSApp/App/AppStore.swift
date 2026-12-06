@@ -55,6 +55,7 @@ enum GlobalSheet: Identifiable {
     case search
     case commandPalette
     case newTask(prefill: String = "")
+    case scheduleTask(taskID: String)
     case newEvent(start: Date? = nil)
     case newNote(kind: NoteKind)
     case newBook
@@ -66,6 +67,7 @@ enum GlobalSheet: Identifiable {
         case .search: return "search"
         case .commandPalette: return "commandPalette"
         case .newTask: return "newTask"
+        case .scheduleTask(let taskID): return "scheduleTask-\(taskID)"
         case .newEvent: return "newEvent"
         case .newNote(let kind): return "newNote-\(kind.rawValue)"
         case .newBook: return "newBook"

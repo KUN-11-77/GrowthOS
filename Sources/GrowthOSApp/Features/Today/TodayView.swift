@@ -216,6 +216,16 @@ struct TodayView: View {
 
             Spacer(minLength: 8)
 
+            Button {
+                store.sheet = .scheduleTask(taskID: task.id)
+            } label: {
+                Image(systemName: "calendar.badge.plus")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.tertiaryText)
+            }
+            .buttonStyle(.plain)
+            .help("安排时间")
+
             if hoveredFocus == task.id {
                 Button {
                     store.perform { app in try app.tasks.removeFocus(taskID: task.id, on: store.today) }

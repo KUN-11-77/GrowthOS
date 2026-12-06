@@ -103,9 +103,14 @@ struct OnboardingView: View {
 
     private var localLibraryStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            heading("你的资料库，保存在本地", "01 · LIBRARY")
+            heading("把生活、学习与成长放在一起", "GROWTHOS")
+            Text("目标、时间、阅读、写作与复盘，存在你自己的 Mac 上。")
+                .font(.system(size: 14.5))
+                .foregroundStyle(Theme.secondaryText)
+                .lineSpacing(4)
+                .frame(maxWidth: 560, alignment: .leading)
             VStack(alignment: .leading, spacing: 12) {
-                FieldLabel(text: "资料库位置")
+                FieldLabel(text: "资料库")
                 Text(rootPath)
                     .font(.system(size: 12, design: .monospaced))
                     .textSelection(.enabled)
@@ -146,15 +151,6 @@ struct OnboardingView: View {
                 .foregroundStyle(Theme.secondaryText)
                 .lineSpacing(4)
                 .frame(maxWidth: 560, alignment: .leading)
-            VStack(alignment: .leading, spacing: 10) {
-                Label("书籍 CSV：title, authors, isbn, pages", systemImage: "tablecells")
-                Label("Markdown 笔记：按文件导入为独立笔记", systemImage: "doc.text")
-            }
-            .font(.system(size: 13))
-            .foregroundStyle(Theme.secondaryText)
-            .padding(16)
-            .overlay(Rectangle().stroke(Theme.separator, lineWidth: 1))
-
             Button("稍后导入") { step = 3 }
                 .buttonStyle(SecondaryButtonStyle())
         }

@@ -7,6 +7,7 @@ struct NewTaskSheet: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     var prefill: String = ""
+    var initialGoalID: String? = nil
 
     @State private var title: String
     @State private var hasDue = false
@@ -15,9 +16,11 @@ struct NewTaskSheet: View {
     @State private var estimate = 0
     @State private var goalID: String?
 
-    init(prefill: String = "") {
+    init(prefill: String = "", initialGoalID: String? = nil) {
         self.prefill = prefill
+        self.initialGoalID = initialGoalID
         _title = State(initialValue: prefill)
+        _goalID = State(initialValue: initialGoalID)
     }
 
     var body: some View {

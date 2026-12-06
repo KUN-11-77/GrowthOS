@@ -14,6 +14,8 @@ struct GlobalSheetView: View {
             CommandPaletteSheet()
         case .newTask(let prefill):
             NewTaskSheet(prefill: prefill)
+        case .scheduleTask(let taskID):
+            ScheduleTaskSheet(taskID: taskID)
         case .newEvent(let start):
             NewEventSheet(initialStart: start)
         case .newNote(let kind):

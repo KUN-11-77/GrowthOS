@@ -205,10 +205,16 @@ struct InspectorView: View {
             }
             DividerLine()
             if task.isOpen {
-                Button("标记完成") {
-                    store.perform({ app in try app.tasks.complete(task.id) }, toast: "已完成")
+                HStack(spacing: 8) {
+                    Button("标记完成") {
+                        store.perform({ app in try app.tasks.complete(task.id) }, toast: "已完成")
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    Button("安排时间") {
+                        store.sheet = .scheduleTask(taskID: task.id)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
                 }
-                .buttonStyle(SecondaryButtonStyle())
             } else if task.status == .done {
                 Button("重新打开") {
                     store.perform { app in try app.tasks.reopen(task.id) }

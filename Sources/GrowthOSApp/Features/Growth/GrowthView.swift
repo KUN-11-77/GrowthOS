@@ -8,6 +8,7 @@ struct GrowthView: View {
     @State private var evidenceTarget: Capability?
     @State private var showEvidenceSheet = false
     @State private var showAnalysis = false
+    @State private var taskGoal: GrowthGoal?
 
     var body: some View {
         ScrollView {
@@ -38,6 +39,9 @@ struct GrowthView: View {
         }
         .sheet(isPresented: $showAnalysis) {
             GrowthAnalysisSheet().environmentObject(store)
+        }
+        .sheet(item: $taskGoal) { goal in
+            NewTaskSheet(initialGoalID: goal.id).environmentObject(store)
         }
     }
 
@@ -168,6 +172,10 @@ struct GrowthView: View {
                                         Text("复查 \(review)")
                                     }
                                     Text("关联任务 \(store.services?.growth.linkedTaskCount(goalID: goal.id) ?? 0)")
+                                    Button("添加任务") { taskGoal = goal }
+                                        .buttonStyle(.plain)
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(Theme.accent)
                                 }
                                 .font(.system(size: 9.5))
                                 .foregroundStyle(Theme.tertiaryText)
