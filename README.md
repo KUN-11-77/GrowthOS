@@ -60,6 +60,10 @@ macOS 优先、单用户、本地优先的个人成长与决策系统。核心�
 - Obsidian 单向导出，Vault 路径可选；数据库仍是事实源。
 - 每日一句本地语录库，可按日切换/收藏到 Inbox；不使用语音播放。
 
+## 个性化演进
+
+- [Personalization & Product Evolution Specification](docs/GrowthOS-Personalization-Spec.md)
+
 ## 产品基线
 
 当前实现以 **GrowthOS 2.0 产品设计基线** 为准：
