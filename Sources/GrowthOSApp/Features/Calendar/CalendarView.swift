@@ -80,7 +80,7 @@ struct CalendarView: View {
         HStack(spacing: Theme.Spacing.sm) {
             Button { shift(-1) } label: { Image(systemName: "chevron.left") }
                 .buttonStyle(.plain)
-                .help("上一段")
+                .help("更早")
             Button("今天") {
                 anchor = Date()
                 selectedDay = Date()
@@ -88,7 +88,7 @@ struct CalendarView: View {
             .buttonStyle(SecondaryButtonStyle())
             Button { shift(1) } label: { Image(systemName: "chevron.right") }
                 .buttonStyle(.plain)
-                .help("下一段")
+                .help("更晚")
             Text(rangeTitle)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Theme.primaryText)
@@ -102,6 +102,7 @@ struct CalendarView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .tint(Theme.accent)
             .frame(width: 220)
             Button {
                 store.sheet = .newEvent(start: nil)
@@ -703,10 +704,16 @@ struct TimelineEntryView: View {
                             .font(.system(size: 8))
                             .foregroundStyle(Theme.error)
                     }
-                    Text(entry.title)
-                        .font(.system(size: 10.5, weight: .medium))
+                    Text(entry.isBlock ? "任务 · \(entry.title)" : entry.title)
+                        .font(.system(size: 12, weight: .medium))
                         .lineLimit(height < 34 ? 1 : 3)
                         .foregroundStyle(Theme.primaryText)
+                    Spacer(minLength: 2)
+                    if !entry.isBlock && height > 34 {
+                        Text(entry.category.label)
+                            .font(.system(size: 8.5, weight: .medium))
+                            .foregroundStyle(entryColor)
+                    }
                 }
                 if height > 30 {
                     Text("\(DateUtils.format(entry.start, format: "HH:mm"))–\(DateUtils.format(entry.end, format: "HH:mm"))")
@@ -735,11 +742,11 @@ struct TimelineEntryView: View {
             .padding(.horizontal, 5)
             .padding(.vertical, 3)
             .frame(width: width, height: height, alignment: .topLeading)
-            .background(entryColor.opacity(entry.conflict ? 0.2 : 0.12),
+            .background(entryColor.opacity(entry.conflict ? 0.30 : 0.24),
                         in: RoundedRectangle(cornerRadius: 5))
             .overlay(alignment: .leading) {
                 Rectangle().fill(entry.conflict ? Theme.error : entryColor)
-                    .frame(width: 2.5)
+                    .frame(width: 3.5)
                     .clipShape(RoundedRectangle(cornerRadius: 2))
             }
             .overlay(

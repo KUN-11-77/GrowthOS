@@ -318,6 +318,8 @@ struct AddWorkoutSheet: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
+            .tint(Theme.accent)
                 .labelsHidden()
                 .frame(width: 200)
                 Menu("从模板开始") {
@@ -440,6 +442,7 @@ struct AddSleepSheet: View {
                 Text("午睡").tag(SleepKind.nap)
             }
             .pickerStyle(.segmented)
+            .tint(Theme.accent)
             .frame(width: 200)
 
             HStack(spacing: 12) {

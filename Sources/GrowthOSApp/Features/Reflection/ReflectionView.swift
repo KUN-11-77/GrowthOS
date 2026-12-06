@@ -20,6 +20,7 @@ struct ReflectionView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
                 .frame(width: 280)
                 Spacer()
                 Text("Write to think. Keep evidence.")

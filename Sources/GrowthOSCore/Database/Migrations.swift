@@ -17,6 +17,8 @@ enum Migrations {
         Migration(version: 7, name: "007_capability_layers", sql: capabilityLayers),
         Migration(version: 8, name: "008_bilingual_titles", sql: bilingualTitles),
         Migration(version: 9, name: "009_sleep_score", sql: sleepScore),
+        Migration(version: 10, name: "010_event_category_normalize", sql: eventCategoryNormalize),
+        Migration(version: 11, name: "011_research_category", sql: researchCategory),
     ]
 
     private static let core = #"""
@@ -648,6 +650,20 @@ enum Migrations {
 
     private static let sleepScore = #"""
     ALTER TABLE sleep_records ADD COLUMN sleep_score INTEGER;
+    """#
+
+    private static let eventCategoryNormalize = #"""
+    UPDATE events SET category = NULL WHERE category = 'other';
+    """#
+
+    private static let researchCategory = #"""
+    UPDATE events SET category = 'research'
+    WHERE category IN ('study', 'other')
+      AND (title LIKE '%科研%' OR title LIKE '%实验%' OR title LIKE '%论文%'
+           OR title LIKE '%研究%' OR title LIKE '%文献%' OR title LIKE '%课题%'
+           OR title LIKE '%组会%' OR lower(title) LIKE '%research%'
+           OR lower(title) LIKE '%paper%' OR lower(title) LIKE '%lab%'
+           OR lower(title) LIKE '%experiment%');
     """#
 
     private static let fts = #"""

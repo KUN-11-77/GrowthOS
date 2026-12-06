@@ -121,6 +121,7 @@ struct InboxView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
                 .labelsHidden()
             }
             .padding(.horizontal, 10)
@@ -321,6 +322,7 @@ struct InboxView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
                 .labelsHidden()
 
                 TextField("标题", text: $title)

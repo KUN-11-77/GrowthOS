@@ -25,7 +25,7 @@ struct ScheduleTaskSheet: View {
 
             HStack(spacing: 12) {
                 DatePicker("日期", selection: $start, displayedComponents: .date)
-                DatePicker("开始", selection: $start, displayedComponents: .hourAndMinute)
+                TimeStepper(date: $start)
             }
 
             HStack(spacing: 12) {

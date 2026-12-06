@@ -107,6 +107,7 @@ struct LibraryView: View {
                     Image(systemName: "list.bullet").tag(BookViewMode.list)
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
                 .labelsHidden()
                 .frame(width: 80)
             }

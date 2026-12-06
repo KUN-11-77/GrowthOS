@@ -183,11 +183,11 @@ struct NewEventSheet: View {
             } else {
                 HStack(spacing: 12) {
                     DatePicker("开始日期", selection: $start, displayedComponents: .date)
-                    DatePicker("开始时间", selection: $start, displayedComponents: .hourAndMinute)
+                    TimeStepper(date: $start)
                 }
                 HStack(spacing: 12) {
                     DatePicker("结束日期", selection: $end, displayedComponents: .date)
-                    DatePicker("结束时间", selection: $end, displayedComponents: .hourAndMinute)
+                    TimeStepper(date: $end)
                 }
                 if end <= start {
                     Text("结束时间必须晚于开始时间").font(Theme.tiny).foregroundStyle(Theme.error)
@@ -333,11 +333,12 @@ struct NewEventSheet: View {
             endAt = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: end)) ?? end
         }
         let rule = rule()
+        let resolvedCategory = categoryEdited ? category : EventCategory.infer(trimmed)
         store.perform({ app in
             _ = try app.calendar.createEvent(title: trimmed, start: startAt, end: endAt, allDay: allDay,
                                              zoneID: TimeZone.current.identifier, recurrenceRule: rule,
                                              reminderMinutes: reminder == 0 ? nil : reminder,
-                                             category: category.rawValue)
+                                             category: resolvedCategory.rawValue)
         }, toast: "日程已创建")
         store.sheet = nil
         dismiss()

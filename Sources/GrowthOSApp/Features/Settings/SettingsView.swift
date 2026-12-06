@@ -270,6 +270,7 @@ struct SettingsView: View {
                     Text("DeepSeek").tag("deepseek")
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
                 .labelsHidden()
                 .frame(width: 240)
                 .onChange(of: provider) { _, _ in

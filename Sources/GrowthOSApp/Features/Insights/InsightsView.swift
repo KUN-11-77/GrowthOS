@@ -237,6 +237,7 @@ struct InsightsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
                 .labelsHidden()
                 .frame(width: 200)
             }

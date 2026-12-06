@@ -147,6 +147,7 @@ struct SearchSheet: View {
                     Text("来源").tag(SearchScope.sources)
                 }
                 .pickerStyle(.segmented)
+                .tint(Theme.accent)
                 .frame(width: 240)
                 .onChange(of: scope) { _, _ in runSearch() }
             }
