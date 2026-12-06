@@ -170,6 +170,21 @@ struct SidebarView: View {
             }
             Spacer(minLength: 0)
             Button {
+                store.sheet = .quickCapture
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "tray.and.arrow.down").font(.system(size: 10))
+                    Text("快速收集").font(.system(size: 11))
+                    Spacer()
+                    Text("⌘⇧K").font(.system(size: 9, design: .monospaced))
+                }
+                .foregroundStyle(Theme.secondaryText)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button {
                 store.revealDataFolder()
             } label: {
                 HStack(spacing: 6) {

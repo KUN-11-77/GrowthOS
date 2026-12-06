@@ -212,19 +212,31 @@ struct TodayView: View {
                 }
                 .font(.system(size: 10))
                 .foregroundStyle(Theme.tertiaryText)
+                if let block = store.todayBlocks.first(where: { $0.taskID == task.id }) {
+                    Text("已安排 \(DateUtils.format(block.startAt, format: "HH:mm"))–\(DateUtils.format(block.endAt, format: "HH:mm"))")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.success)
+                }
             }
 
             Spacer(minLength: 8)
 
-            Button {
-                store.sheet = .scheduleTask(taskID: task.id)
-            } label: {
-                Image(systemName: "calendar.badge.plus")
+            if let block = store.todayBlocks.first(where: { $0.taskID == task.id }) {
+                Image(systemName: "calendar.badge.checkmark")
                     .font(.system(size: 10))
-                    .foregroundStyle(Theme.tertiaryText)
+                    .foregroundStyle(Theme.success)
+                    .help("已安排 \(DateUtils.format(block.startAt, format: "HH:mm"))–\(DateUtils.format(block.endAt, format: "HH:mm"))")
+            } else {
+                Button {
+                    store.sheet = .scheduleTask(taskID: task.id)
+                } label: {
+                    Image(systemName: "calendar.badge.plus")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.tertiaryText)
+                }
+                .buttonStyle(.plain)
+                .help("安排时间")
             }
-            .buttonStyle(.plain)
-            .help("安排时间")
 
             if hoveredFocus == task.id {
                 Button {
