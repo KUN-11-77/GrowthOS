@@ -19,6 +19,7 @@ struct CalendarView: View {
     @State private var occurrences: [EventOccurrence] = []
     @State private var blocks: [TimeBlock] = []
     @State private var showTaskPanel = false
+    @State private var didConfigureTaskPanel = false
 
     private let hourHeight: CGFloat = 44
     private let startHour = 6
@@ -47,7 +48,13 @@ struct CalendarView: View {
                 }
             }
         }
-        .onAppear(perform: load)
+        .onAppear {
+            load()
+            if !didConfigureTaskPanel {
+                didConfigureTaskPanel = true
+                showTaskPanel = !store.openTasks.isEmpty
+            }
+        }
         .onChange(of: anchor) { _, _ in load() }
         .onChange(of: mode) { _, _ in load() }
         .onChange(of: store.revision) { _, _ in load() }
