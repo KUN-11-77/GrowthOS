@@ -194,14 +194,48 @@ struct InspectorView: View {
         }
     }
 
+    private func setDue(_ task: TaskItem, _ date: String?) {
+        store.perform { app in try app.tasks.setDueDate(task.id, date) }
+    }
+
     private func taskInspector(_ task: TaskItem) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(task.title).font(Theme.cardTitle)
             PropertyRow(label: "状态", value: task.status.label)
-            PropertyRow(label: "到期", value: task.dueLocalDate ?? "—")
-            PropertyRow(label: "优先级", value: task.priority == 2 ? "最高" : (task.priority == 1 ? "重要" : "普通"))
-            if let estimate = task.estimateMinutes {
-                PropertyRow(label: "预计", value: "\(estimate) 分钟")
+            HStack {
+                Text("到期").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+                Spacer()
+                Menu(task.dueLocalDate ?? "未设置") {
+                    Button("清除") { setDue(task, nil) }
+                    Button("今天") { setDue(task, store.today.value) }
+                    Button("明天") { setDue(task, LocalDate(date: Date().addingTimeInterval(86400), zone: .current).value) }
+                    Button("一周后") { setDue(task, LocalDate(date: Date().addingTimeInterval(7 * 86400), zone: .current).value) }
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            }
+            HStack {
+                Text("优先级").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { task.priority },
+                    set: { value in store.perform { app in try app.tasks.setPriority(task.id, value) } }
+                )) {
+                    Text("普通").tag(0)
+                    Text("重要").tag(1)
+                    Text("最高").tag(2)
+                }
+                .labelsHidden()
+                .frame(width: 90)
+            }
+            HStack {
+                Text("预计").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+                Spacer()
+                Stepper(task.estimateMinutes.map { "\($0) 分钟" } ?? "未设置", value: Binding(
+                    get: { task.estimateMinutes ?? 0 },
+                    set: { value in store.perform { app in try app.tasks.setEstimate(task.id, minutes: value == 0 ? nil : value) } }
+                ), in: 0...480, step: 15)
+                .fixedSize()
             }
             HStack {
                 Text("目标").font(Theme.caption).foregroundStyle(Theme.secondaryText)
