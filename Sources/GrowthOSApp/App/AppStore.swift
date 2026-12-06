@@ -196,6 +196,17 @@ final class AppStore: ObservableObject {
         scheduleReminders()
     }
 
+    func backupBeforeQuit() {
+        guard let services else { return }
+        let last = services.settings.int("last_backup_at") ?? 0
+        let now = Int(DateUtils.nowMillis())
+        guard now - last >= 2 * 3600 * 1000 else { return }
+        if (try? services.backup.createSnapshot()) != nil {
+            try? services.settings.set("last_backup_date", today.value)
+            try? services.settings.set("last_backup_at", String(now))
+        }
+    }
+
     private func runDailyBackupIfNeeded() {
         guard let services, services.settings.bool("auto_backup_daily", default: true) else { return }
         let todayKey = today.value
@@ -205,6 +216,7 @@ final class AppStore: ObservableObject {
             guard let services = self.services else { return }
             if (try? services.backup.createSnapshot()) != nil {
                 try? services.settings.set("last_backup_date", todayKey)
+                try? services.settings.set("last_backup_at", String(DateUtils.nowMillis()))
             }
         }
     }

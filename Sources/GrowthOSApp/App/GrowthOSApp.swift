@@ -1,9 +1,18 @@
 import SwiftUI
+import AppKit
 import GrowthOSCore
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    weak var store: AppStore?
+    func applicationWillTerminate(_ notification: Notification) {
+        store?.backupBeforeQuit()
+    }
+}
 
 @main
 struct GrowthOSApp: App {
     @StateObject private var store = AppStore()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
         WindowGroup {
@@ -11,6 +20,7 @@ struct GrowthOSApp: App {
                 .environmentObject(store)
                 .frame(minWidth: 900, idealWidth: 1280, minHeight: 620, idealHeight: 860)
                 .preferredColorScheme(nil)
+                .onAppear { appDelegate.store = store }
         }
         .windowStyle(.titleBar)
         .windowToolbarStyle(.unified)

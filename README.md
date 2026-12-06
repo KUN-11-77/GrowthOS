@@ -124,6 +124,10 @@ open dist/GrowthOS.app
 
 > 开发说明：`--args -route library` 可直接打开指定模块，便于演示与截图；`-route` 仅影响启动页面。
 
+## 数据安全
+
+备份策略、恢复步骤与仍然存在的风险见 [docs/data-safety.md](docs/data-safety.md)。
+
 ## 数据、备份与隐私
 
 - 默认不联网。AI 关闭时不发任何请求；开启后当前版本也只运行本地规则审阅。

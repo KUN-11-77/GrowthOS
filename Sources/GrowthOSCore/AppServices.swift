@@ -29,6 +29,16 @@ public final class AppServices {
         let pool = try DatabasePool(path: env.databaseURL.path)
         self.pool = pool
 
+        // 架构升级前先做数据库级备份；备份失败则中止迁移，避免半升级状态。
+        let currentVersion = (try? pool.read { db in Int(try db.scalarInt("PRAGMA user_version;")) }) ?? 0
+        if currentVersion > 0 && currentVersion < Migrator.latestVersion {
+            let dir = env.backupsURL.appendingPathComponent("pre-migration", isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let stamp = DateUtils.format(Date(), format: "yyyyMMdd-HHmmss")
+            let url = dir.appendingPathComponent("growthos-v\(currentVersion)-\(stamp).sqlite")
+            try pool.database.backup(to: url.path)
+        }
+
         try Migrator.migrate(pool.database)
 
         let settings = SettingsService(pool: pool)

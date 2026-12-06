@@ -39,7 +39,7 @@ public final class BackupService {
             let schemaVersion = try pool.read { db in try db.schemaVersion() }
             let manifest = SnapshotManifest(schemaVersion: schemaVersion, createdAt: Date(), files: files, appVersion: AppEnvironment.appVersion)
             try Self.writeManifest(manifest, to: dir.appendingPathComponent("manifest.json"))
-            try pruneOldSnapshots(keep: max(1, settings.int("backup_retention") ?? 7))
+            try pruneOldSnapshots(keep: max(1, settings.int("backup_retention") ?? 14))
             return SnapshotResult(url: dir, manifest: manifest)
         } catch {
             try? FileManager.default.removeItem(at: dir)

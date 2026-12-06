@@ -106,7 +106,7 @@ struct GrowthView: View {
                                     .font(.system(size: 18, weight: .regular, design: .serif))
                                     .lineLimit(1)
                                 Spacer()
-                                Text("\(evidence.count)")
+                                Text("\(evidence.count) 证据")
                                     .font(Theme.caption)
                                     .foregroundStyle(Theme.tertiaryText)
                             }

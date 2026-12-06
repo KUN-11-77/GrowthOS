@@ -6,11 +6,12 @@ import GrowthOSCore
 struct SettingsView: View {
     @EnvironmentObject var store: AppStore
     @State private var backups: [URL] = []
+    @State private var lastBackupAt: Date?
     @State private var schemaVersion = 0
     @State private var confirmRestore: URL?
     @State private var aiEnabled = false
     @State private var aiConsent = false
-    @State private var retention = 7
+    @State private var retention = 14
     @State private var orphanLinks = 0
     @State private var trashItems: [TrashItem] = []
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
@@ -62,10 +63,13 @@ struct SettingsView: View {
     private func refresh() {
         guard let services = store.services else { return }
         backups = services.backup.snapshots()
+        lastBackupAt = backups.first.flatMap { url in
+            (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
+        }
         schemaVersion = (try? services.pool.read { db in try db.schemaVersion() }) ?? 0
         aiEnabled = services.ai.isEnabled
         aiConsent = services.ai.hasConsent
-        retention = services.settings.int("backup_retention") ?? 7
+        retention = services.settings.int("backup_retention") ?? 14
         orphanLinks = services.links.orphanCount()
         trashItems = services.trash.items()
         provider = services.settings.string("ai_provider") ?? "local"
@@ -100,6 +104,13 @@ struct SettingsView: View {
         }
     }
 
+    private func backupStatus(_ date: Date) -> String {
+        let hours = Date().timeIntervalSince(date) / 3600
+        if hours < 1 { return "最近备份：刚刚" }
+        if hours < 24 { return "最近备份：\(Int(hours)) 小时前" }
+        return "最近备份：\(Int(hours / 24)) 天前"
+    }
+
     private var backupCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
@@ -117,10 +128,15 @@ struct SettingsView: View {
                     Button("完整导出") { store.exportAll() }
                         .buttonStyle(SecondaryButtonStyle())
                 }
-                if backups.isEmpty {
+                if let lastBackupAt {
+                    Text(backupStatus(lastBackupAt))
+                        .font(Theme.caption)
+                        .foregroundStyle(Date().timeIntervalSince(lastBackupAt) > 48 * 3600 ? Theme.warning : Theme.secondaryText)
+                } else {
                     Text("还没有备份")
                         .font(Theme.small).foregroundStyle(Theme.secondaryText)
-                } else {
+                }
+                if !backups.isEmpty {
                     VStack(spacing: 2) {
                         ForEach(backups, id: \.self) { url in
                             HStack {
