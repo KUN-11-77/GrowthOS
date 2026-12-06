@@ -14,14 +14,8 @@ struct ReflectionView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Picker("", selection: $section) {
-                    ForEach(ReflectionSection.allCases, id: \.self) { section in
-                        Text(section.rawValue).tag(section)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .tint(Theme.accent)
-                .frame(width: 280)
+                QuietSegmented(options: ReflectionSection.allCases.map { ($0, $0.rawValue) }, selection: $section)
+                    .frame(width: 280)
                 Spacer()
                 Text("Write to think. Keep evidence.")
                     .font(Theme.tiny)

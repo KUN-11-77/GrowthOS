@@ -96,14 +96,8 @@ struct CalendarView: View {
                 .fixedSize()
                 .padding(.leading, 4)
             Spacer()
-            Picker("", selection: $mode) {
-                ForEach(CalendarMode.allCases, id: \.self) { mode in
-                    Text(mode.rawValue).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .tint(Theme.accent)
-            .frame(width: 220)
+            QuietSegmented(options: CalendarMode.allCases.map { ($0, $0.rawValue) }, selection: $mode)
+                .frame(width: 220)
             Button {
                 store.sheet = .newEvent(start: nil)
             } label: {
