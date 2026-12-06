@@ -19,6 +19,7 @@ enum Migrations {
         Migration(version: 9, name: "009_sleep_score", sql: sleepScore),
         Migration(version: 10, name: "010_event_category_normalize", sql: eventCategoryNormalize),
         Migration(version: 11, name: "011_research_category", sql: researchCategory),
+        Migration(version: 12, name: "012_capability_personalization", sql: capabilityPersonalization),
     ]
 
     private static let core = #"""
@@ -664,6 +665,26 @@ enum Migrations {
            OR title LIKE '%组会%' OR lower(title) LIKE '%research%'
            OR lower(title) LIKE '%paper%' OR lower(title) LIKE '%lab%'
            OR lower(title) LIKE '%experiment%');
+    """#
+
+    private static let capabilityPersonalization = #"""
+    UPDATE capabilities SET name = '系统工程与复杂问题分析' WHERE name = '复杂问题解决';
+    UPDATE capabilities SET name = '技术深度与数理基础' WHERE name = '逻辑因果';
+    UPDATE capabilities SET name = '独立研究与原创创造' WHERE name = '执行与目标';
+    UPDATE capabilities SET name = '表达、沟通与国际协作' WHERE name = '表达沟通';
+    UPDATE capabilities SET name = '商业与社会理解' WHERE name = '商业金融认知';
+    UPDATE capabilities SET name = '身心健康与精力' WHERE name = '身心基础';
+    UPDATE capabilities SET is_active = 0 WHERE name = '阅读学习';
+    INSERT INTO capabilities(id, created_at, updated_at, name, definition, subskills, practice_methods, review_prompt, evidence_policy, sort_order, is_active, layer)
+    SELECT 'cap-relationships-v1', 0, 0, '关系与生活质量',
+           '保护家庭、亲密关系、友谊与生活体验，使长期成长不以牺牲生活为代价。',
+           '家庭陪伴；关系维护；生活体验；边界与自由',
+           '固定家庭时间；重要关系复盘；旅行与体验；拒绝不合理消耗',
+           '过去一个月，你为重要关系留出了哪些不可被工作侵占的时间？',
+           '这是约束项，不作为可打分的 KPI；用真实时间与经历记录。',
+           6, 1, 'support'
+    WHERE EXISTS (SELECT 1 FROM capabilities)
+      AND NOT EXISTS (SELECT 1 FROM capabilities WHERE id = 'cap-relationships-v1');
     """#
 
     private static let fts = #"""

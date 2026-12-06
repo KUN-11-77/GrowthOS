@@ -14,7 +14,9 @@ struct GrowthView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 intro
+                seasonSection
                 capabilitiesGrid
+                projectsSection
                 goalsSection
             }
             .padding(Theme.Spacing.lg)
@@ -75,6 +77,79 @@ struct GrowthView: View {
     private var totalEvidence: Int {
         store.capabilities.reduce(0) { sum, capability in
             sum + (store.services?.growth.evidenceCount(capabilityID: capability.id) ?? 0)
+        }
+    }
+
+    private var seasonSection: some View {
+        Group {
+            if let title = store.services?.settings.string("current_season"), !title.isEmpty {
+                HStack(alignment: .top, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Kicker(text: "当前阶段")
+                        Text(title)
+                            .font(.system(size: 26, weight: .regular, design: .serif))
+                        if let main = store.services?.settings.string("current_season_main") {
+                            Text(main)
+                                .font(Theme.small)
+                                .foregroundStyle(Theme.secondaryText)
+                                .lineSpacing(3)
+                                .lineLimit(3)
+                        }
+                    }
+                    Spacer(minLength: 12)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        if let end = store.services?.settings.string("current_season_end") {
+                            Text("复查 \(end)").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
+                        }
+                        if let secondary = store.services?.settings.string("current_season_secondary") {
+                            Text("辅助：\(secondary)").font(Theme.caption).foregroundStyle(Theme.tertiaryText).lineLimit(2)
+                        }
+                    }
+                }
+                .padding(16)
+                .background(Theme.surfaceAlt.opacity(0.45), in: RoundedRectangle(cornerRadius: Theme.Radius.large))
+            }
+        }
+    }
+
+    private var projectNotes: [Note] {
+        store.notes.filter { $0.kind == .projectRetro || $0.title.contains("项目档案") }
+    }
+
+    private var projectsSection: some View {
+        Group {
+            if !projectNotes.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Kicker(text: "项目档案")
+                    VStack(spacing: 0) {
+                        ForEach(projectNotes) { note in
+                            Button {
+                                store.selectedNoteID = note.id
+                                store.route = .reflection
+                            } label: {
+                                HStack(alignment: .center, spacing: 12) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(note.displayTitle)
+                                            .font(.system(size: 17, weight: .regular, design: .serif))
+                                            .lineLimit(1)
+                                        Text(note.kind.label)
+                                            .font(Theme.caption)
+                                            .foregroundStyle(Theme.secondaryText)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(Theme.tertiaryText)
+                                }
+                                .padding(.vertical, 10)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            Hairline()
+                        }
+                    }
+                }
+            }
         }
     }
 

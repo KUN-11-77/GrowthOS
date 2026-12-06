@@ -102,10 +102,10 @@ test("日期区间、周起点与 DST 日长") {
     try expect(abs(week.end.timeIntervalSince(week.start) - 7 * 86400) < 1, "周区间长度错误")
 }
 
-test("数据库迁移到 v11、外键与完整性") {
+test("数据库迁移到 v12、外键与完整性") {
     try withApp { app in
         let version = try app.pool.read { db in try db.schemaVersion() }
-        try expect(version == 11, "schema 版本应为 11，实际 \(version)")
+        try expect(version == 12, "schema 版本应为 12，实际 \(version)")
         let integrity = try app.pool.read { db in try db.integrityCheck() }
         try expect(integrity == "ok", "完整性检查失败：\(integrity)")
         let violations = try app.pool.read { db in try db.foreignKeyViolations() }
@@ -489,7 +489,7 @@ test("备份快照验证、篡改检测与恢复") {
         _ = try app.tasks.create(title: "备份前任务")
         let snapshot = try app.backup.createSnapshot()
         let manifest = try app.backup.verify(snapshot: snapshot.url)
-        try expect(manifest.schemaVersion == 11, "快照 schema 版本错误")
+        try expect(manifest.schemaVersion == 12, "快照 schema 版本错误")
         _ = try app.tasks.create(title: "备份后任务")
         try expect(app.tasks.list(.all).count == 2, "备份后任务未写入")
         try app.backup.restore(snapshot: snapshot.url)
