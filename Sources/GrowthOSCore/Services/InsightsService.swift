@@ -242,6 +242,16 @@ extension InsightsService {
             try db.query("SELECT wake_at FROM sleep_records WHERE deleted_at IS NULL AND wake_at >= ? AND wake_at < ?;",
                          [.int(startMillis), .int(endMillis)]).map { $0.intOr("wake_at") }
         }) ?? []
+        let events = (try? pool.read { db in
+            try db.query("""
+            SELECT title, start_at, end_at, zone, all_day, recurrence_rule, category
+            FROM events WHERE deleted_at IS NULL;
+            """).map { row in
+                (title: row.text("title") ?? "", start: row.intOr("start_at"), end: row.intOr("end_at"),
+                 zone: row.text("zone") ?? DateUtils.currentZoneID,
+                 allDay: row.bool("all_day"), rule: row.text("recurrence_rule"), category: row.text("category"))
+            }
+        }) ?? []
 
         func key(for millis: Int64) -> String {
             String(DateUtils.localDateString(DateUtils.date(millis: millis), zone: zone).prefix(7))
@@ -271,8 +281,39 @@ extension InsightsService {
         var sleepByMonth: [String: Set<String>] = [:]
         for wake in sleep { sleepByMonth[key(for: wake), default: []].insert(DateUtils.localDateString(DateUtils.date(millis: wake), zone: zone)) }
 
+        var courseByMonth: [String: Int] = [:]
+        var researchByMonth: [String: Int] = [:]
+        for event in events where !event.allDay {
+            let eventZone = DateUtils.zone(event.zone)
+            let baseStart = DateUtils.date(millis: event.start)
+            let baseEnd = DateUtils.date(millis: event.end)
+            let category = EventCategory(rawValue: event.category ?? "") ?? EventCategory.infer(event.title)
+            guard category == .course || category == .research else { continue }
+            var occurrences: [(start: Date, end: Date)] = []
+            if let rule = RecurrenceRule.parse(event.rule) {
+                occurrences = rule.expand(start: baseStart, end: baseEnd, zone: eventZone, rangeStart: start, rangeEnd: end)
+            } else if baseStart < end && baseEnd > start {
+                occurrences = [(baseStart, baseEnd)]
+            }
+            for occurrence in occurrences {
+                let overlap = max(0, min(DateUtils.millis(occurrence.end), endMillis) - max(DateUtils.millis(occurrence.start), startMillis))
+                guard overlap > 0 else { continue }
+                let month = key(for: occurrence.start)
+                if category == .course {
+                    courseByMonth[month, default: 0] += Int(overlap / 60000)
+                } else {
+                    researchByMonth[month, default: 0] += Int(overlap / 60000)
+                }
+            }
+        }
+        var reviewByMonth: [String: Int] = [:]
+        for note in notes where note.kind == "dailyReflection" {
+            reviewByMonth[key(for: note.created), default: 0] += 1
+        }
+
         var monthList: [AccumulationMonth] = []
         var cumulative = 0.0
+        var cumulativeFocus = 0.0
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_Hans_CN")
         formatter.timeZone = zone
@@ -281,24 +322,31 @@ extension InsightsService {
             let monthStart = cal.date(byAdding: .month, value: index, to: start)!
             let key = key(for: monthStart)
             let minutes = readingByMonth[key] ?? 0
+            let course = courseByMonth[key] ?? 0
+            let research = researchByMonth[key] ?? 0
             cumulative += Double(minutes) / 60.0
+            cumulativeFocus += Double(minutes + course + research) / 60.0
             monthList.append(AccumulationMonth(
                 key: key,
                 label: formatter.string(from: monthStart),
                 readingMinutes: minutes,
+                courseMinutes: course,
+                researchMinutes: research,
                 writingNotes: writingByMonth[key] ?? 0,
                 publishedNotes: publishedByMonth[key] ?? 0,
+                reviewCount: reviewByMonth[key] ?? 0,
                 workoutDays: workoutByMonth[key]?.count ?? 0,
                 activityMinutes: activityByMonth[key] ?? 0,
                 sleepNights: sleepByMonth[key]?.count ?? 0,
-                cumulativeReadingHours: cumulative
+                cumulativeReadingHours: cumulative,
+                cumulativeFocusHours: cumulativeFocus
             ))
         }
 
-        let active = monthList.filter { $0.readingMinutes > 0 || $0.writingNotes > 0 || $0.workoutDays > 0 || $0.activityMinutes > 0 }
+        let active = monthList.filter { $0.readingMinutes > 0 || $0.courseMinutes > 0 || $0.researchMinutes > 0 || $0.writingNotes > 0 || $0.reviewCount > 0 || $0.workoutDays > 0 || $0.activityMinutes > 0 }
         var streak = 0
         for month in monthList.reversed() {
-            if month.readingMinutes > 0 || month.writingNotes > 0 || month.workoutDays > 0 || month.activityMinutes > 0 {
+            if month.readingMinutes > 0 || month.courseMinutes > 0 || month.researchMinutes > 0 || month.writingNotes > 0 || month.reviewCount > 0 || month.workoutDays > 0 || month.activityMinutes > 0 {
                 streak += 1
             } else {
                 break
@@ -308,6 +356,9 @@ extension InsightsService {
         return AccumulationReport(
             months: monthList,
             totalReadingMinutes: monthList.reduce(0) { $0 + $1.readingMinutes },
+            totalCourseMinutes: monthList.reduce(0) { $0 + $1.courseMinutes },
+            totalResearchMinutes: monthList.reduce(0) { $0 + $1.researchMinutes },
+            totalReviewCount: monthList.reduce(0) { $0 + $1.reviewCount },
             totalWritingNotes: monthList.reduce(0) { $0 + $1.writingNotes },
             totalPublishedNotes: monthList.reduce(0) { $0 + $1.publishedNotes },
             totalWorkoutDays: monthList.reduce(0) { $0 + $1.workoutDays },

@@ -1,7 +1,7 @@
 # GrowthOS 2.0 — 产品设计基线（冻结稿）
 
 状态：**Design Freeze / 待确认 6 项实现决策**
-来源：`GrowthOS.docx`（174 页）+ 当前运行版本（schema v12）
+来源：`GrowthOS.docx`（174 页）+ 当前运行版本（schema v13）
 适用范围：产品、交互、数据模型、工程实现
 
 ---
@@ -186,7 +186,7 @@ Routine 不是第五种对象：它是 Event 或 Task 的重复规则。
 | D3 | Library 阅读日志 Tab | **保留为视图**，资源详情内合并 | 不新增对象，保留快速回看 |
 | D4 | Insights 五面板 vs 复利账本 | **复利账本作为默认面板**，逐步加 Time/Learning/Health/Growth/Decision | 复利是用户核心诉求；不推翻已认可页面 |
 | D5 | 统一 Resource 表 | **Phase 2 迁移**，当前 books 作为首个 subtype | 避免一次性重写书库与阅读记录 |
-| D6 | 能力层级 | **新增 `layer` 字段（schema v12）**，5 core + 2 support | UI 可分组，证据不迁移 |
+| D6 | 能力层级 | **新增 `layer` 字段（schema v13）**，5 core + 2 support | UI 可分组，证据不迁移 |
 
 > 冻结规则：以上决策确认后，任何变更需新增 ADR；不得在功能开发中悄悄改变对象边界。
 

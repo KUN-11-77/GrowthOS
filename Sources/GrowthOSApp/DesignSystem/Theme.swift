@@ -46,7 +46,7 @@ enum Theme {
     static let bodyLarge = Font.system(size: 16.5)
     static let body = Font.system(size: 14.5)
     static let label = Font.system(size: 12.5, weight: .medium)
-    static let caption = Font.system(size: 11.5)
+    static let caption = Font.system(size: 12)
     static let data = Font.system(size: 14, weight: .medium, design: .monospaced)
 
     static let serifDisplay = Font.system(size: 40, weight: .regular, design: .serif)
@@ -55,9 +55,9 @@ enum Theme {
     static let serif = Font.system(size: 22, weight: .regular, design: .serif)
     static let editorialBody = Font.system(size: 17.5, weight: .regular, design: .serif)
 
-    static let small = Font.system(size: 13)
-    static let tiny = Font.system(size: 11.5)
-    static let kicker = Font.system(size: 10.5, weight: .medium)
+    static let small = Font.system(size: 13.5)
+    static let tiny = Font.system(size: 12)
+    static let kicker = Font.system(size: 11.5, weight: .medium)
     static let title = Font.system(size: 30, weight: .semibold)
     static let section = Font.system(size: 17, weight: .semibold)
     static let cardTitle = Font.system(size: 16, weight: .medium)

@@ -24,6 +24,8 @@ struct SettingsView: View {
     @State private var obsidianVault = ""
     @State private var obsidianEnabled = false
     @State private var obsidianFolder = "GrowthOS"
+    @State private var dailyQuoteEnabled = true
+    @State private var dailyReviewEnabled = true
 
     var body: some View {
         ScrollView {
@@ -79,6 +81,8 @@ struct SettingsView: View {
         obsidianVault = UserDefaults.standard.string(forKey: "obsidian_vault_path") ?? ""
         obsidianEnabled = UserDefaults.standard.bool(forKey: "obsidian_enabled")
         obsidianFolder = UserDefaults.standard.string(forKey: "obsidian_folder") ?? "GrowthOS"
+        dailyQuoteEnabled = UserDefaults.standard.object(forKey: "daily_quote_enabled") as? Bool ?? true
+        dailyReviewEnabled = UserDefaults.standard.object(forKey: "daily_review_enabled") as? Bool ?? true
     }
 
     private var dataCard: some View {
@@ -236,6 +240,27 @@ struct SettingsView: View {
                         .buttonStyle(SecondaryButtonStyle())
                     }
                 }
+                DividerLine()
+                Toggle("每日一句 · 10:00", isOn: Binding(
+                    get: { dailyQuoteEnabled },
+                    set: { value in
+                        dailyQuoteEnabled = value
+                        UserDefaults.standard.set(value, forKey: "daily_quote_enabled")
+                        ReminderScheduler.shared.scheduleDailyQuote()
+                    }
+                ))
+                .toggleStyle(.switch)
+                .tint(Theme.accent)
+                Toggle("每日复盘 · 23:00", isOn: Binding(
+                    get: { dailyReviewEnabled },
+                    set: { value in
+                        dailyReviewEnabled = value
+                        UserDefaults.standard.set(value, forKey: "daily_review_enabled")
+                        ReminderScheduler.shared.scheduleDailyReview()
+                    }
+                ))
+                .toggleStyle(.switch)
+                .tint(Theme.accent)
             }
         }
         .task {

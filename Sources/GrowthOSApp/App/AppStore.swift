@@ -229,6 +229,8 @@ final class AppStore: ObservableObject {
             let events = services.calendar.occurrences(from: Date(), to: Date().addingTimeInterval(14 * 86400))
             await ReminderScheduler.shared.refreshStatus()
             ReminderScheduler.shared.reschedule(occurrences: events)
+            ReminderScheduler.shared.scheduleDailyQuote()
+            ReminderScheduler.shared.scheduleDailyReview()
         }
     }
 

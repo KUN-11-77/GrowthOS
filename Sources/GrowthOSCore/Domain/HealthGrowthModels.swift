@@ -254,30 +254,43 @@ public struct AccumulationMonth: Identifiable, Hashable, Sendable {
     public var key: String          // yyyy-MM
     public var label: String        // 2026年3月
     public var readingMinutes: Int
+    public var courseMinutes: Int
+    public var researchMinutes: Int
     public var writingNotes: Int
     public var publishedNotes: Int
+    public var reviewCount: Int
     public var workoutDays: Int
     public var activityMinutes: Int
     public var sleepNights: Int
     public var cumulativeReadingHours: Double
+    public var cumulativeFocusHours: Double
 
-    public init(key: String, label: String, readingMinutes: Int, writingNotes: Int, publishedNotes: Int,
-                workoutDays: Int, activityMinutes: Int, sleepNights: Int, cumulativeReadingHours: Double) {
+    public init(key: String, label: String, readingMinutes: Int, courseMinutes: Int, researchMinutes: Int,
+                writingNotes: Int, publishedNotes: Int, reviewCount: Int,
+                workoutDays: Int, activityMinutes: Int, sleepNights: Int,
+                cumulativeReadingHours: Double, cumulativeFocusHours: Double) {
         self.key = key
         self.label = label
         self.readingMinutes = readingMinutes
+        self.courseMinutes = courseMinutes
+        self.researchMinutes = researchMinutes
         self.writingNotes = writingNotes
         self.publishedNotes = publishedNotes
+        self.reviewCount = reviewCount
         self.workoutDays = workoutDays
         self.activityMinutes = activityMinutes
         self.sleepNights = sleepNights
         self.cumulativeReadingHours = cumulativeReadingHours
+        self.cumulativeFocusHours = cumulativeFocusHours
     }
 }
 
 public struct AccumulationReport: Sendable {
     public var months: [AccumulationMonth]
     public var totalReadingMinutes: Int
+    public var totalCourseMinutes: Int
+    public var totalResearchMinutes: Int
+    public var totalReviewCount: Int
     public var totalWritingNotes: Int
     public var totalPublishedNotes: Int
     public var totalWorkoutDays: Int

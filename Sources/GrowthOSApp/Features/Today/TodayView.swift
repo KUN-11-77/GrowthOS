@@ -7,12 +7,14 @@ struct TodayView: View {
     @State private var readingBook: Book?
     @State private var showCompleted = false
     @State private var hoveredFocus: String?
+    @State private var showDailyReview = false
 
     var body: some View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     quoteHero
+                    seasonLine
                     Hairline().padding(.top, 26)
                     if geo.size.width > 980 {
                         HStack(alignment: .top, spacing: 48) {
@@ -52,7 +54,32 @@ struct TodayView: View {
         .sheet(item: $readingBook) { book in
             ReadingSessionSheet(book: book).environmentObject(store)
         }
+        .sheet(isPresented: $showDailyReview) {
+            DailyReviewSheet().environmentObject(store)
+        }
         .navigationTitle("Today")
+    }
+
+    private var seasonLine: some View {
+        Group {
+            if let season = store.services?.settings.string("current_season"), !season.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Kicker(text: "当前阶段")
+                    Text(season).font(.system(size: 12, weight: .medium))
+                    if let main = store.services?.settings.string("current_season_main") {
+                        Text("· \(main)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.secondaryText)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    if let end = store.services?.settings.string("current_season_end") {
+                        Text("复盘 \(end)").font(.system(size: 10)).foregroundStyle(Theme.tertiaryText)
+                    }
+                }
+                .padding(.top, 18)
+            }
+        }
     }
 
     // MARK: - Quote hero
@@ -442,7 +469,7 @@ struct TodayView: View {
             HStack {
                 Kicker(text: "复盘")
                 Spacer()
-                Button(store.todayReflection == nil ? "开始" : "打开") { openDailyReflection() }
+                Button("3 分钟复盘") { showDailyReview = true }
                     .font(.system(size: 10.5))
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)

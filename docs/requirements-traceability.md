@@ -81,7 +81,7 @@
 
 | 需求 | 实现 | 验收 | 状态 |
 | --- | --- | --- | --- |
-| 迁移 001–012，只追加，外键启用 | `Migrations.swift`、`Migrator` | 「数据库迁移到 v12、外键与完整性」 | ✅ |
+| 迁移 001–013，只追加，外键启用 | `Migrations.swift`、`Migrator` | 「数据库迁移到 v13、外键与完整性」 | ✅ |
 | UUIDv7 同毫秒唯一/有序 | `UUIDv7` | 「UUIDv7…」 | ✅ |
 | 软删 + 恢复 | `TrashService`、各服务 restore | 「回收站」 | ✅ |
 | 附件 SHA-256 去重 | `AttachmentStore` | 「封面附件按哈希去重」 | ✅ |

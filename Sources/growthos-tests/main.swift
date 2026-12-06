@@ -102,10 +102,10 @@ test("日期区间、周起点与 DST 日长") {
     try expect(abs(week.end.timeIntervalSince(week.start) - 7 * 86400) < 1, "周区间长度错误")
 }
 
-test("数据库迁移到 v12、外键与完整性") {
+test("数据库迁移到 v13、外键与完整性") {
     try withApp { app in
         let version = try app.pool.read { db in try db.schemaVersion() }
-        try expect(version == 12, "schema 版本应为 12，实际 \(version)")
+        try expect(version == 13, "schema 版本应为 13，实际 \(version)")
         let integrity = try app.pool.read { db in try db.integrityCheck() }
         try expect(integrity == "ok", "完整性检查失败：\(integrity)")
         let violations = try app.pool.read { db in try db.foreignKeyViolations() }
@@ -139,6 +139,13 @@ test("种子：七能力、72 本中英候选书、七条阅读路线、来源�
 }
 
 // MARK: 任务与 Focus
+
+test("每日一句：本地曲库充足且每日轮换") {
+    try expect(QuoteLibrary.all.count >= 100, "每日一句曲库不足 100 条")
+    let a = QuoteLibrary.quote(for: Date(timeIntervalSince1970: 1_800_000_000))
+    let b = QuoteLibrary.quote(for: Date(timeIntervalSince1970: 1_800_000_000 + 86400))
+    try expect(a.id != b.id, "相邻两天没有轮换")
+}
 
 test("任务状态机与 Focus 3 上限") {
     try withApp { app in
@@ -489,7 +496,7 @@ test("备份快照验证、篡改检测与恢复") {
         _ = try app.tasks.create(title: "备份前任务")
         let snapshot = try app.backup.createSnapshot()
         let manifest = try app.backup.verify(snapshot: snapshot.url)
-        try expect(manifest.schemaVersion == 12, "快照 schema 版本错误")
+        try expect(manifest.schemaVersion == 13, "快照 schema 版本错误")
         _ = try app.tasks.create(title: "备份后任务")
         try expect(app.tasks.list(.all).count == 2, "备份后任务未写入")
         try app.backup.restore(snapshot: snapshot.url)
@@ -628,7 +635,7 @@ test("日程分类：本地智能识别与持久化") {
         try expect(EventCategory.infer("项目会议") == .work, "会议未识别为工作")
         try expect(EventCategory.infer("健身训练") == .health, "训练未识别为健康")
         try expect(EventCategory.infer("阅读论文") == .research, "论文未识别为科研")
-        try expect(EventCategory.infer("复习课程") == .study, "课程未识别为学习")
+        try expect(EventCategory.infer("复习考试") == .study, "课程未识别为学习")
         let start = Date().addingTimeInterval(3600)
         let event = try app.calendar.createEvent(title: "项目会议", start: start, end: start.addingTimeInterval(1800),
                                                  category: EventCategory.work.rawValue)

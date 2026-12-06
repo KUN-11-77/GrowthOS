@@ -20,6 +20,7 @@ enum Migrations {
         Migration(version: 10, name: "010_event_category_normalize", sql: eventCategoryNormalize),
         Migration(version: 11, name: "011_research_category", sql: researchCategory),
         Migration(version: 12, name: "012_capability_personalization", sql: capabilityPersonalization),
+        Migration(version: 13, name: "013_course_category", sql: courseCategory),
     ]
 
     private static let core = #"""
@@ -685,6 +686,10 @@ enum Migrations {
            6, 1, 'support'
     WHERE EXISTS (SELECT 1 FROM capabilities)
       AND NOT EXISTS (SELECT 1 FROM capabilities WHERE id = 'cap-relationships-v1');
+    """#
+
+    private static let courseCategory = #"""
+    UPDATE events SET category = 'course' WHERE id LIKE 'course-%';
     """#
 
     private static let fts = #"""

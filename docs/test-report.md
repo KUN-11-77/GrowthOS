@@ -6,7 +6,7 @@
 | --- | --- |
 | macOS | 26.6（25G72），arm64 |
 | Swift | 6.3.3（Command Line Tools，无 Xcode） |
-| 数据库 | SQLite（系统 libsqlite3），schema v12 |
+| 数据库 | SQLite（系统 libsqlite3），schema v13 |
 | 构建 | `swift build` / `./scripts/build-app.sh debug` |
 | 测试 | `swift run growthos-tests`（自研运行器，不依赖 XCTest） |
 
@@ -18,14 +18,14 @@
 swift run growthos-tests
 ```
 
-结果：**31 / 31 通过，0 失败。**
+结果：**32 / 32 通过，0 失败。**
 
 | # | 用例 | 覆盖 |
 | --- | --- | --- |
 | 1 | UUIDv7 同毫秒高并发唯一且有序 | 5000 次生成、字典序、时间戳 |
 | 2 | ISBN 校验与规范化 | 连字符、校验位、非法长度 |
 | 3 | 日期区间、周起点与 DST 日长 | 上海普通日、纽约 23h、周一起点 |
-| 4 | 数据库迁移到 v12、外键与完整性 | 迁移、`integrity_check`、`foreign_key_check` |
+| 4 | 数据库迁移到 v13、外键与完整性 | 迁移、`integrity_check`、`foreign_key_check` |
 | 5 | 种子：七能力、72 本中英书、七路线、十二份精选书单 | 首启种子 |
 | 6 | 任务状态机与 Focus 3 上限 | 状态流转、第 4 项阻止、删除恢复 |
 | 7 | 跨午夜事件在两天均出现 | 相交查询 |

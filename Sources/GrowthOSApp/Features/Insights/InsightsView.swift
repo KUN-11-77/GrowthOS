@@ -12,8 +12,10 @@ struct InsightsView: View {
             VStack(alignment: .leading, spacing: 34) {
                 header
                 if let report {
-                    if report.totalReadingMinutes == 0 && report.totalWritingNotes == 0 &&
-                        report.totalWorkoutDays == 0 && report.totalActivityMinutes == 0 {
+                    if report.totalReadingMinutes == 0 && report.totalCourseMinutes == 0 &&
+                        report.totalResearchMinutes == 0 && report.totalReviewCount == 0 &&
+                        report.totalWritingNotes == 0 && report.totalWorkoutDays == 0 &&
+                        report.totalActivityMinutes == 0 {
                         accumulationEmpty
                     } else {
                         totals(report)
@@ -84,10 +86,11 @@ struct InsightsView: View {
         VStack(spacing: 0) {
             Hairline()
             HStack(alignment: .top, spacing: 34) {
-                bigStat(String(format: "%.1f", Double(report.totalReadingMinutes) / 60), "小时", "累计阅读")
-                bigStat("\(report.totalWritingNotes)", "篇", "写作笔记")
+                bigStat(String(format: "%.1f", Double(report.totalReadingMinutes + report.totalCourseMinutes + report.totalResearchMinutes) / 60), "小时", "学习与科研")
+                bigStat(String(format: "%.1f", Double(report.totalCourseMinutes) / 60), "小时", "课程")
+                bigStat(String(format: "%.1f", Double(report.totalResearchMinutes) / 60), "小时", "科研")
+                bigStat("\(report.totalReviewCount)", "篇", "每日复盘")
                 bigStat("\(report.totalWorkoutDays)", "天", "训练（按日去重）")
-                bigStat(String(format: "%.1f", Double(report.totalActivityMinutes) / 60), "小时", "活动记录")
                 Spacer(minLength: 0)
             }
             .padding(.vertical, 18)
@@ -116,13 +119,13 @@ struct InsightsView: View {
     private func cumulativeChart(_ report: AccumulationReport) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Kicker(text: "累计阅读 · 小时")
+                Kicker(text: "累计学习与科研 · 小时")
                 Spacer()
-                Text("每月累计，不插值")
+                Text("阅读 + 课程 + 科研，每月累计，不插值")
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.tertiaryText)
             }
-            CumulativeChart(points: report.months.map(\.cumulativeReadingHours),
+            CumulativeChart(points: report.months.map(\.cumulativeFocusHours),
                             labels: report.months.map { shortLabel($0.key) })
                 .frame(height: 170)
             HStack {
@@ -141,13 +144,14 @@ struct InsightsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Kicker(text: "月度账本")
             HStack(spacing: 0) {
-                Text("月份").frame(width: 78, alignment: .leading)
-                Text("本月阅读").frame(width: 82, alignment: .trailing)
-                Text("累计阅读").frame(width: 82, alignment: .trailing)
-                Text("文章").frame(width: 56, alignment: .trailing)
-                Text("训练").frame(width: 56, alignment: .trailing)
-                Text("活动").frame(width: 70, alignment: .trailing)
-                Text("睡眠").frame(width: 62, alignment: .trailing)
+                Text("月份").frame(width: 76, alignment: .leading)
+                Text("阅读").frame(width: 64, alignment: .trailing)
+                Text("课程").frame(width: 64, alignment: .trailing)
+                Text("科研").frame(width: 64, alignment: .trailing)
+                Text("写作").frame(width: 54, alignment: .trailing)
+                Text("复盘").frame(width: 54, alignment: .trailing)
+                Text("训练").frame(width: 54, alignment: .trailing)
+                Text("睡眠").frame(width: 58, alignment: .trailing)
                 Spacer()
             }
             .font(.system(size: 10))
@@ -157,20 +161,22 @@ struct InsightsView: View {
             ForEach(report.months.reversed()) { month in
                 HStack(spacing: 0) {
                     Text(monthLabel(month.key))
-                        .frame(width: 78, alignment: .leading)
+                        .frame(width: 76, alignment: .leading)
                         .foregroundStyle(month.key == report.currentMonth?.key ? Theme.primaryText : Theme.secondaryText)
                     Text("\(month.readingMinutes) 分")
-                        .frame(width: 82, alignment: .trailing)
-                    Text(String(format: "%.1f h", month.cumulativeReadingHours))
-                        .frame(width: 82, alignment: .trailing)
+                        .frame(width: 64, alignment: .trailing)
+                    Text("\(month.courseMinutes) 分")
+                        .frame(width: 64, alignment: .trailing)
+                    Text("\(month.researchMinutes) 分")
+                        .frame(width: 64, alignment: .trailing)
                     Text("\(month.writingNotes)")
-                        .frame(width: 56, alignment: .trailing)
+                        .frame(width: 54, alignment: .trailing)
+                    Text("\(month.reviewCount)")
+                        .frame(width: 54, alignment: .trailing)
                     Text("\(month.workoutDays) 天")
-                        .frame(width: 56, alignment: .trailing)
-                    Text("\(month.activityMinutes) 分")
-                        .frame(width: 70, alignment: .trailing)
+                        .frame(width: 54, alignment: .trailing)
                     Text("\(month.sleepNights) 晚")
-                        .frame(width: 62, alignment: .trailing)
+                        .frame(width: 58, alignment: .trailing)
                     Spacer()
                 }
                 .font(.system(size: 11.5, design: .monospaced))

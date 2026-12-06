@@ -14,7 +14,6 @@ struct GrowthView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 intro
-                seasonSection
                 capabilitiesGrid
                 projectsSection
                 goalsSection
@@ -48,12 +47,21 @@ struct GrowthView: View {
     }
 
     private var intro: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Kicker(text: "能力档案")
-                    Text("证据与轨迹")
-                        .font(.system(size: 30, weight: .regular, design: .serif))
+        let season = store.services?.settings.string("current_season")
+        let main = store.services?.settings.string("current_season_main")
+        let start = store.services?.settings.string("current_season_start")
+        let end = store.services?.settings.string("current_season_end")
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(season ?? "证据与轨迹")
+                        .font(.system(size: 36, weight: .regular, design: .serif))
+                    if season != nil {
+                        let range = "\(start?.prefix(7) ?? "") — \(end?.prefix(7) ?? "")"
+                        Text("当前阶段 · \(range.replacingOccurrences(of: "-", with: "."))")
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(Theme.tertiaryText)
+                    }
                 }
                 Spacer()
                 Button {
@@ -63,13 +71,13 @@ struct GrowthView: View {
                 }
                 .buttonStyle(SecondaryButtonStyle())
             }
-            HStack(spacing: 20) {
-                Text("\(store.capabilities.filter(\.isActive).count) 项能力")
-                Text("\(totalEvidence) 条证据")
-                Text("\(store.goals.filter { $0.status == .active }.count) 个进行中目标")
+            if let main, !main.isEmpty {
+                Text(main)
+                    .font(.system(size: 16))
+                    .foregroundStyle(Theme.secondaryText)
+                    .lineSpacing(4)
+                    .frame(maxWidth: 760, alignment: .leading)
             }
-            .font(.system(size: 11))
-            .foregroundStyle(Theme.tertiaryText)
         }
         .padding(.bottom, 4)
     }
@@ -77,38 +85,6 @@ struct GrowthView: View {
     private var totalEvidence: Int {
         store.capabilities.reduce(0) { sum, capability in
             sum + (store.services?.growth.evidenceCount(capabilityID: capability.id) ?? 0)
-        }
-    }
-
-    private var seasonSection: some View {
-        Group {
-            if let title = store.services?.settings.string("current_season"), !title.isEmpty {
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Kicker(text: "当前阶段")
-                        Text(title)
-                            .font(.system(size: 26, weight: .regular, design: .serif))
-                        if let main = store.services?.settings.string("current_season_main") {
-                            Text(main)
-                                .font(Theme.small)
-                                .foregroundStyle(Theme.secondaryText)
-                                .lineSpacing(3)
-                                .lineLimit(3)
-                        }
-                    }
-                    Spacer(minLength: 12)
-                    VStack(alignment: .trailing, spacing: 4) {
-                        if let end = store.services?.settings.string("current_season_end") {
-                            Text("复查 \(end)").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
-                        }
-                        if let secondary = store.services?.settings.string("current_season_secondary") {
-                            Text("辅助：\(secondary)").font(Theme.caption).foregroundStyle(Theme.tertiaryText).lineLimit(2)
-                        }
-                    }
-                }
-                .padding(16)
-                .background(Theme.surfaceAlt.opacity(0.45), in: RoundedRectangle(cornerRadius: Theme.Radius.large))
-            }
         }
     }
 
@@ -120,7 +96,8 @@ struct GrowthView: View {
         Group {
             if !projectNotes.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Kicker(text: "项目档案")
+                    Text("项目")
+                        .font(.system(size: 23, weight: .regular, design: .serif))
                     VStack(spacing: 0) {
                         ForEach(projectNotes) { note in
                             Button {
@@ -130,11 +107,9 @@ struct GrowthView: View {
                                 HStack(alignment: .center, spacing: 12) {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(note.displayTitle)
-                                            .font(.system(size: 17, weight: .regular, design: .serif))
+                                            .font(.system(size: 18, weight: .regular, design: .serif))
                                             .lineLimit(1)
-                                        Text(note.kind.label)
-                                            .font(Theme.caption)
-                                            .foregroundStyle(Theme.secondaryText)
+
                                     }
                                     Spacer()
                                     Image(systemName: "chevron.right")
@@ -167,7 +142,8 @@ struct GrowthView: View {
 
     private func capabilityGroup(title: String, items: [Capability]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Kicker(text: title)
+            Text(title)
+                .font(.system(size: 19, weight: .regular, design: .serif))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
                 ForEach(items.filter(\.isActive)) { capability in
                 let evidence = store.services?.growth.evidence(capabilityID: capability.id) ?? []
@@ -181,9 +157,6 @@ struct GrowthView: View {
                                     .font(.system(size: 18, weight: .regular, design: .serif))
                                     .lineLimit(1)
                                 Spacer()
-                                Text("\(evidence.count) 证据")
-                                    .font(Theme.caption)
-                                    .foregroundStyle(Theme.tertiaryText)
                             }
                             if let latest = evidence.first {
                                 Text(latest.objectTitle)
@@ -194,9 +167,10 @@ struct GrowthView: View {
                                     .font(Theme.caption)
                                     .foregroundStyle(Theme.tertiaryText)
                             } else {
-                                Text("暂无证据")
+                                Text(capability.definition)
                                     .font(Theme.caption)
                                     .foregroundStyle(Theme.tertiaryText)
+                                    .lineLimit(2)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
