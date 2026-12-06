@@ -203,6 +203,25 @@ struct InspectorView: View {
             if let estimate = task.estimateMinutes {
                 PropertyRow(label: "预计", value: "\(estimate) 分钟")
             }
+            HStack {
+                Text("目标").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { task.goalID ?? "" },
+                    set: { newValue in
+                        store.perform { app in
+                            try app.tasks.setGoal(task.id, newValue.isEmpty ? nil : newValue)
+                        }
+                    }
+                )) {
+                    Text("无").tag("")
+                    ForEach(store.goals) { goal in
+                        Text(goal.title).tag(goal.id)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 160)
+            }
             DividerLine()
             if task.isOpen {
                 HStack(spacing: 8) {

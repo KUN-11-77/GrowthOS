@@ -63,26 +63,27 @@ struct HealthView: View {
     }
 
     private var summary: some View {
-        HStack(spacing: 12) {
-            summaryCard(title: "本周训练", value: "\(workoutDays7)", unit: "天", note: "按有训练的日期去重")
-            summaryCard(title: "7 天睡眠中位数", value: stats7.median.map { String(format: "%.1f", $0) } ?? "—", unit: "小时", note: "记录 \(stats7.nights) 晚 · 缺失 \(stats7.missing) 晚")
-            summaryCard(title: "最近睡眠评分", value: store.latestSleep?.score.map(String.init) ?? "—", unit: store.latestSleep?.score == nil ? "" : "/100", note: store.latestSleep.map { DateUtils.format($0.wakeAt, format: "M月d日") } ?? "尚未记录")
+        HStack(alignment: .top, spacing: 34) {
+            summaryItem(title: "本周训练", value: "\(workoutDays7)", unit: "天", note: "按有训练的日期去重")
+            summaryItem(title: "7 天睡眠中位数", value: stats7.median.map { String(format: "%.1f", $0) } ?? "—", unit: "小时", note: "记录 \(stats7.nights) 晚 · 缺失 \(stats7.missing) 晚")
+            summaryItem(title: "最近睡眠评分", value: store.latestSleep?.score.map(String.init) ?? "—", unit: store.latestSleep?.score == nil ? "" : "/100", note: store.latestSleep.map { DateUtils.format($0.wakeAt, format: "M月d日") } ?? "尚未记录")
             if let latest = store.latestSleep {
-                summaryCard(title: "最近入睡", value: DateUtils.format(latest.sleepAt, format: "HH:mm"), unit: "", note: "起床 \(DateUtils.format(latest.wakeAt, format: "HH:mm"))")
+                summaryItem(title: "最近入睡", value: DateUtils.format(latest.sleepAt, format: "HH:mm"), unit: "", note: "起床 \(DateUtils.format(latest.wakeAt, format: "HH:mm"))")
             }
+            Spacer(minLength: 0)
         }
+        .padding(.vertical, 10)
+        .overlay(alignment: .bottom) { Hairline() }
     }
 
-    private func summaryCard(title: String, value: String, unit: String, note: String) -> some View {
-        Card(padding: Theme.Spacing.sm) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(Theme.tiny).foregroundStyle(Theme.secondaryText)
-                HStack(alignment: .lastTextBaseline, spacing: 2) {
-                    Text(value).font(.system(size: 26, weight: .semibold)).monospacedDigit()
-                    Text(unit).font(Theme.tiny).foregroundStyle(Theme.secondaryText)
-                }
-                Text(note).font(Theme.caption).foregroundStyle(Theme.tertiaryText).lineLimit(1)
+    private func summaryItem(title: String, value: String, unit: String, note: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(Theme.caption).foregroundStyle(Theme.secondaryText)
+            HStack(alignment: .lastTextBaseline, spacing: 2) {
+                Text(value).font(.system(size: 26, weight: .medium)).monospacedDigit()
+                Text(unit).font(Theme.caption).foregroundStyle(Theme.tertiaryText)
             }
+            Text(note).font(Theme.caption).foregroundStyle(Theme.tertiaryText).lineLimit(1)
         }
     }
 
