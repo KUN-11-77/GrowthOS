@@ -401,14 +401,17 @@ final class AppStore: ObservableObject {
     func completeOnboarding(firstTaskTitle: String?, goalTitle: String?) {
         perform { app in
             try app.markOnboardingComplete()
-            if let firstTaskTitle, !firstTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty {
-                try app.tasks.create(title: firstTaskTitle)
-            }
+            var goalID: String?
             if let goalTitle, !goalTitle.trimmingCharacters(in: .whitespaces).isEmpty {
-                try app.growth.createGoal(title: goalTitle, direction: "", outcome: "", startDate: nil, endDate: nil, reviewDate: nil)
+                goalID = try app.growth.createGoal(title: goalTitle, direction: "", outcome: "", startDate: nil, endDate: nil, reviewDate: nil)
+            }
+            if let firstTaskTitle, !firstTaskTitle.trimmingCharacters(in: .whitespaces).isEmpty {
+                let task = try app.tasks.create(title: firstTaskTitle, goalID: goalID)
+                _ = try app.tasks.addFocus(taskID: task.id, on: LocalDate(date: Date(), zone: .current))
             }
         }
         showOnboarding = false
+        route = .today
     }
 
     func backupNow() -> URL? {
