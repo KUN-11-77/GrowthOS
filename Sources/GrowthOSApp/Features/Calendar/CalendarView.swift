@@ -662,7 +662,7 @@ struct CalendarView: View {
                 .foregroundStyle(Theme.tertiaryText)
                 .padding(8)
         }
-        .background(Theme.surface)
+        .background(Theme.canvas)
     }
 }
 
