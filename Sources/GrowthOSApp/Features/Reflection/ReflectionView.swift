@@ -318,7 +318,11 @@ struct NotesWorkspace: View {
             Button {
                 immersive.toggle()
             } label: {
-                Image(systemName: immersive ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                HStack(spacing: 4) {
+                    Image(systemName: immersive ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    Text("专注")
+                }
+                .font(Theme.caption)
             }
             .buttonStyle(.plain)
             .help("沉浸写作")
@@ -326,7 +330,11 @@ struct NotesWorkspace: View {
             Button {
                 preview.toggle()
             } label: {
-                Image(systemName: preview ? "pencil" : "eye")
+                HStack(spacing: 4) {
+                    Image(systemName: preview ? "pencil" : "eye")
+                    Text(preview ? "编辑" : "预览")
+                }
+                .font(Theme.caption)
             }
             .buttonStyle(.plain)
             .help(preview ? "编辑 Markdown" : "预览")
@@ -334,7 +342,11 @@ struct NotesWorkspace: View {
             Button {
                 showOrganize = true
             } label: {
-                Image(systemName: "wand.and.stars")
+                HStack(spacing: 4) {
+                    Image(systemName: "wand.and.stars")
+                    Text("整理")
+                }
+                .font(Theme.caption)
             }
             .buttonStyle(.plain)
             .help("AI 整理为 Markdown（DeepSeek）")
@@ -344,7 +356,11 @@ struct NotesWorkspace: View {
                 versions = store.services?.reflection.versions(noteID: selectedID ?? "") ?? []
                 showVersions = true
             } label: {
-                Image(systemName: "clock.arrow.circlepath")
+                HStack(spacing: 4) {
+                    Image(systemName: "clock.arrow.circlepath")
+                    Text("版本")
+                }
+                .font(Theme.caption)
             }
             .buttonStyle(.plain)
             .help("历史版本")
@@ -363,8 +379,12 @@ struct NotesWorkspace: View {
             Button {
                 showAI.toggle()
             } label: {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(showAI ? Theme.accent : Theme.secondaryText)
+                HStack(spacing: 4) {
+                    Image(systemName: "sparkles")
+                    Text("审阅")
+                }
+                .font(Theme.caption)
+                .foregroundStyle(showAI ? Theme.accent : Theme.secondaryText)
             }
             .buttonStyle(.plain)
             .help("AI 审阅（可选）")

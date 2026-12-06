@@ -18,6 +18,7 @@ struct GrowthOSApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .tint(Theme.accent)
                 .frame(minWidth: 900, idealWidth: 1280, minHeight: 620, idealHeight: 860)
                 .preferredColorScheme(nil)
                 .onAppear { appDelegate.store = store }

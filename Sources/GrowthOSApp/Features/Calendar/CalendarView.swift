@@ -288,7 +288,7 @@ struct CalendarView: View {
                     .foregroundStyle(Theme.tertiaryText)
                     .frame(width: 52, height: hourHeight, alignment: .topTrailing)
                     .padding(.trailing, 6)
-                    .offset(y: -5)
+                    .offset(y: 1)
                     .id("hour-\(hour)")
             }
         }
