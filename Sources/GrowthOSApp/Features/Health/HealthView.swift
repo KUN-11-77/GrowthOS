@@ -126,6 +126,15 @@ struct HealthView: View {
                     if let duration = workout.durationMinutes {
                         Text("\(duration) 分钟").font(Theme.tiny).foregroundStyle(Theme.secondaryText)
                     }
+                    Button {
+                        store.perform({ app in try app.health.deleteWorkout(workout.id) }, toast: "已删除，可在设置回收站恢复")
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Theme.tertiaryText)
+                    }
+                    .buttonStyle(.plain)
+                    .help("删除，可在回收站恢复")
                 }
                 if workout.sets.isEmpty {
                     Text("未记录动作组").font(Theme.tiny).foregroundStyle(Theme.tertiaryText)
@@ -207,6 +216,15 @@ struct HealthView: View {
                 .buttonStyle(.plain)
                 .font(Theme.tiny)
                 .foregroundStyle(Theme.accent)
+            Button {
+                store.perform({ app in try app.health.deleteSleep(record.id) }, toast: "已删除，可在设置回收站恢复")
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.tertiaryText)
+            }
+            .buttonStyle(.plain)
+            .help("删除，可在回收站恢复")
         }
         .padding(9)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8))

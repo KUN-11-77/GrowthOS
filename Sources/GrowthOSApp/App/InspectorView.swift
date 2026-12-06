@@ -217,6 +217,13 @@ struct InspectorView: View {
             }
             Text("完成不会自动生成 Activity；实际投入需要手动记录。")
                 .font(.system(size: 9.5)).foregroundStyle(Theme.tertiaryText)
+            Button {
+                store.perform({ app in try app.tasks.softDelete(task.id) }, toast: "已删除，可在回收站恢复")
+                store.selectedTaskID = nil
+            } label: {
+                Text("删除任务").font(Theme.tiny).foregroundStyle(Theme.error)
+            }
+            .buttonStyle(.plain)
         }
     }
 

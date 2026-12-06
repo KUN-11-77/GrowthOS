@@ -2,13 +2,25 @@ import Foundation
 
 public struct TrashItem: Identifiable, Hashable, Sendable {
     public enum Kind: String, Sendable {
-        case book, note, task, event
+        case book, note, task, event, sleep, workout
         public var label: String {
             switch self {
             case .book: return "书籍"
             case .note: return "笔记"
             case .task: return "任务"
             case .event: return "日程"
+            case .sleep: return "睡眠"
+            case .workout: return "训练"
+            }
+        }
+        var table: String {
+            switch self {
+            case .book: return "books"
+            case .note: return "notes"
+            case .task: return "tasks"
+            case .event: return "events"
+            case .sleep: return "sleep_records"
+            case .workout: return "workouts"
             }
         }
     }
@@ -57,33 +69,34 @@ public final class TrashService {
                 guard let time = row.int("deleted_at") else { return nil }
                 return TrashItem(id: row.text("id") ?? "", kind: .event, title: row.text("title") ?? "", deletedAt: DateUtils.date(millis: time))
             }
+            let sleeps = try db.query("SELECT id, sleep_at, deleted_at FROM sleep_records WHERE deleted_at IS NOT NULL;")
+            results += sleeps.compactMap { row in
+                guard let time = row.int("deleted_at") else { return nil }
+                let date = DateUtils.format(DateUtils.date(millis: row.intOr("sleep_at")), format: "M月d日 HH:mm")
+                return TrashItem(id: row.text("id") ?? "", kind: .sleep, title: "睡眠 \(date)", deletedAt: DateUtils.date(millis: time))
+            }
+            let workouts = try db.query("SELECT id, type, local_date, deleted_at FROM workouts WHERE deleted_at IS NOT NULL;")
+            results += workouts.compactMap { row in
+                guard let time = row.int("deleted_at") else { return nil }
+                let title = "\(row.text("type") ?? "训练") · \(row.text("local_date") ?? "")"
+                return TrashItem(id: row.text("id") ?? "", kind: .workout, title: title, deletedAt: DateUtils.date(millis: time))
+            }
             return results.sorted { $0.deletedAt > $1.deletedAt }
         }) ?? []
     }
 
     public func restore(_ item: TrashItem) throws {
-        let table: String
-        switch item.kind {
-        case .book: table = "books"
-        case .note: table = "notes"
-        case .task: table = "tasks"
-        case .event: table = "events"
-        }
+        let table = item.kind.table
         try pool.write { db in
             let exists = try db.scalarInt("SELECT COUNT(*) AS v FROM \(table) WHERE id = ?;", [.text(item.id)])
             guard exists > 0 else { throw DomainError.notFound("对象不存在") }
-            try db.run("UPDATE \(table) SET deleted_at = NULL, updated_at = ? WHERE id = ?;", [.int(DateUtils.nowMillis()), .text(item.id)])
+            try db.run("UPDATE \(table) SET deleted_at = NULL, updated_at = ? WHERE id = ?;",
+                       [.int(DateUtils.nowMillis()), .text(item.id)])
         }
     }
 
     public func purge(_ item: TrashItem) throws {
-        let table: String
-        switch item.kind {
-        case .book: table = "books"
-        case .note: table = "notes"
-        case .task: table = "tasks"
-        case .event: table = "events"
-        }
+        let table = item.kind.table
         try pool.write { db in
             try db.run("DELETE FROM \(table) WHERE id = ?;", [.text(item.id)])
         }

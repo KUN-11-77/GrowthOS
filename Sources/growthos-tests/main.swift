@@ -418,6 +418,12 @@ test("睡眠跨午夜、中位数与缺失天数") {
         let zone = TimeZone(identifier: "Asia/Shanghai")!
         let scored = try app.health.addSleep(sleepAt: date("2026-01-04 23:30", zone: zone), wakeAt: date("2026-01-05 07:30", zone: zone), quality: 4, energy: 4, score: 82)
         try expect(scored.score == 82, "睡眠评分未保存")
+        try app.health.deleteSleep(scored.id)
+        try expect(app.trash.items().contains { $0.id == scored.id && $0.kind == .sleep }, "睡眠记录未进入回收站")
+        if let item = app.trash.items().first(where: { $0.id == scored.id }) {
+            try app.trash.restore(item)
+            try expect(app.health.sleepRecords().contains { $0.id == scored.id }, "睡眠记录未恢复")
+        }
         _ = try app.health.addSleep(sleepAt: date("2026-01-05 23:00", zone: zone), wakeAt: date("2026-01-06 07:00", zone: zone), quality: 3, energy: 3)
         let stats = app.health.sleepStats(days: 7, endingAt: date("2026-01-06 12:00", zone: zone), zone: zone)
         try expect(abs((stats.median ?? 0) - 8) < 0.1, "睡眠中位数错误：\(String(describing: stats.median))")
