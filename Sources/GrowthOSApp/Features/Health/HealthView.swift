@@ -435,7 +435,7 @@ struct AddSleepSheet: View {
             HStack(spacing: 24) {
                 Stepper("\(hours) 小时", value: $hours, in: 0...23)
                     .frame(width: 150)
-                Stepper("\(minutes) 分钟", value: $minutes, in: 0...55, step: 5)
+                Stepper("\(minutes) 分钟", value: $minutes, in: 0...59, step: 1)
                     .frame(width: 150)
             }
 
